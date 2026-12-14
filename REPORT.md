@@ -105,3 +105,89 @@ world-of-zuul-1-template/
 - **位置管理**
 
   `goRoom()` 方法通过 `getSecondWord()` 获取移动方向，调用当前房间的 `getExit()` 查询目标房间。若目标房间存在，则更新 `currentRoom` 并输出新房间的信息。若缺少方向参数或指定方向不存在出口，则输出相应提示，保持当前位置不变。
+
+#### 2.3 输入解析（Parser）
+
+`Parser` 负责接收玩家在终端输入的文本，将其解析为命令词和参数，并通过命令词校验生成相应的 `Command` 对象，供 `Game` 类进行后续处理。
+
+**（1）成员变量**
+
+| 成员变量 | 数据类型 | 作用 |
+| --- | --- | --- |
+| `commands` | `CommandWords` | 提供命令词合法性校验及命令列表查询功能 |
+| `reader` | `Scanner` | 读取玩家在终端输入的文本 |
+
+**（2）主要方法**
+
+| 方法 | 功能 |
+| --- | --- |
+| `Parser()` | 初始化命令词管理对象及输入读取器 |
+| `getCommand()` | 读取并解析玩家输入，生成命令对象 |
+| `showCommands()` | 调用命令词管理对象输出可用命令列表 |
+
+**（3）核心实现逻辑**
+
+在构造方法中，`Parser` 创建一个 `CommandWords` 对象，并通过 `new Scanner(System.in)` 创建输入读取器。
+
+`getCommand()` 是该类的核心方法，其处理过程主要分为以下三个步骤。
+
+1. **读取输入。** 通过 `reader.nextLine()` 获取玩家输入的一整行文本。
+2. **切分字符串。** 创建临时的 `Scanner` 对象 `tokenizer`，按照空白字符切分输入内容，依次提取前两个单词，分别存入 `word1` 和 `word2`，作为命令词和可选参数。
+3. **校验并封装命令。** 调用 `commands.isCommand(word1)` 判断命令词是否合法。若合法，则通过 `new Command(word1, word2)` 创建命令对象。若不合法，则将命令词设置为 `null`，通过 `new Command(null, word2)` 创建未知命令对象。
+
+原版解析器最多提取两个单词，超出部分会被忽略，因此当前的命令结构仅支持一个命令词和一个可选参数。
+
+#### 2.4 命令词管理（CommandWords）
+
+`CommandWords` 负责集中存储游戏支持的命令词，并提供命令词合法性校验及命令列表输出功能。
+
+**（1）成员变量**
+
+| 成员变量 | 数据类型 | 作用 |
+| --- | --- | --- |
+| `validCommands` | `String[]` | 保存游戏支持的全部命令词 |
+
+`validCommands` 使用 `private static final` 修饰，原版中存储了 `go`、`quit` 和 `help` 三个命令词。该数组由所有 `CommandWords` 实例共享。
+
+**（2）主要方法**
+
+| 方法 | 功能 |
+| --- | --- |
+| `CommandWords()` | 提供无参构造方法，无额外初始化操作 |
+| `isCommand(String aString)` | 判断传入的字符串是否为合法命令词 |
+| `showAll()` | 输出当前支持的全部命令词 |
+
+**（3）核心实现逻辑**
+
+`isCommand()` 方法通过 `for` 循环遍历 `validCommands` 数组，使用 `equals()` 方法逐一比较数组元素与传入的字符串。若找到匹配项，则立即返回 `true`，遍历结束后仍未找到匹配项则返回 `false`。
+
+`showAll()` 方法采用增强型 `for` 循环遍历数组，并依次输出所有命令词。当玩家执行帮助命令时，`Game` 通过 `Parser.showCommands()` 间接调用该方法，获取当前可用的命令列表。
+
+#### 2.5 命令封装（Command）
+
+`Command` 用于封装经过解析的玩家输入，将命令词及其参数保存在同一个对象中，作为 `Parser` 与 `Game` 之间传递命令信息的载体。
+
+**（1）成员变量**
+
+| 成员变量 | 数据类型 | 作用 |
+| --- | --- | --- |
+| `commandWord` | `String` | 保存命令词 |
+| `secondWord` | `String` | 保存命令附带的参数 |
+
+**（2）主要方法**
+
+| 方法 | 功能 |
+| --- | --- |
+| `Command(String firstWord, String secondWord)` | 初始化命令词及其参数 |
+| `getCommandWord()` | 获取命令词 |
+| `getSecondWord()` | 获取命令参数 |
+| `isUnknown()` | 判断当前命令是否为未知命令 |
+| `hasSecondWord()` | 判断当前命令是否包含参数 |
+
+**（3）核心实现逻辑**
+
+`Command` 的构造方法接收两个字符串参数，分别赋值给 `commandWord` 和 `secondWord`。当输入的命令词无法识别时，`commandWord` 的值为 `null`。当玩家未提供第二个单词时，`secondWord` 的值为 `null`。
+
+`isUnknown()` 方法通过判断 `commandWord` 是否为 `null` 来识别未知命令，`hasSecondWord()` 方法通过判断 `secondWord` 是否为 `null` 来确定命令是否附带参数。
+
+`Game` 在处理命令时，通过上述方法获取命令信息并判断参数情况。例如，`goRoom()` 需要检查玩家是否提供移动方向，而 `quit()` 需要检查退出命令是否附带多余参数。
