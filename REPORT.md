@@ -191,3 +191,47 @@ world-of-zuul-1-template/
 `isUnknown()` 方法通过判断 `commandWord` 是否为 `null` 来识别未知命令，`hasSecondWord()` 方法通过判断 `secondWord` 是否为 `null` 来确定命令是否附带参数。
 
 `Game` 在处理命令时，通过上述方法获取命令信息并判断参数情况。例如，`goRoom()` 需要检查玩家是否提供移动方向，而 `quit()` 需要检查退出命令是否附带多余参数。
+
+#### 2.6 房间管理（Room）
+
+`Room` 是游戏中用于表示房间的实体类，负责存储房间的描述信息及出口信息。每个 `Room` 对象代表地图中的一个独立地点，多个房间对象通过出口建立连接，共同构成游戏地图。
+
+**（1）成员变量**
+
+| 成员变量 | 数据类型 | 作用 |
+| --- | --- | --- |
+| `description` | `String` | 保存当前房间的描述信息 |
+| `exits` | `HashMap<String, Room>` | 保存出口方向与相邻房间之间的映射关系 |
+
+**（2）主要方法**
+
+| 方法 | 功能 |
+| --- | --- |
+| `Room(String description)` | 初始化房间描述及出口集合 |
+| `setExit(String direction, Room neighbor)` | 设置指定方向的出口及其对应的相邻房间 |
+| `getShortDescription()` | 获取当前房间的简短描述 |
+| `getLongDescription()` | 获取包含房间描述及出口列表的完整信息 |
+| `getExitString()` | 遍历出口集合，生成出口信息字符串 |
+| `getExit(String direction)` | 根据指定方向查找并返回相邻房间 |
+
+**（3）核心实现逻辑**
+
+- **房间初始化**
+
+  `Room` 的构造方法接收一个字符串参数，用于初始化成员变量 `description`，同时创建一个空的 `HashMap` 对象，用于存储后续设置的房间出口信息。
+
+- **出口存储与房间连接**
+
+  `Room` 使用 `HashMap<String, Room>` 存储出口信息，其中键（Key）为表示方向的字符串，值（Value）为该方向所连接的房间对象。`setExit()` 方法通过调用 `exits.put(direction, neighbor)` 建立方向与相邻房间之间的映射关系。
+
+  每次调用 `setExit()` 只建立一个方向的连接，因此两个房间之间若需要实现双向通行，则需要分别设置两个房间对应方向的出口。采用这种存储方式可以灵活地增加出口方向及数量，无需为每个方向单独定义成员变量。
+
+- **出口查询与房间移动**
+
+  `getExit()` 方法通过 `exits.get(direction)` 查询指定方向对应的房间对象。当该方向存在出口时，返回相邻房间对象，否则返回 `null`。`Game` 类中的 `goRoom()` 方法根据查询结果判断能否完成移动，并负责更新玩家当前所在的房间。
+
+- **房间信息获取**
+
+  `getShortDescription()` 方法直接返回房间描述。`getLongDescription()` 方法在房间描述的基础上调用私有方法 `getExitString()`，生成包含当前房间描述及所有可用出口的完整信息。
+
+  `getExitString()` 方法通过 `exits.keySet()` 获取所有出口方向组成的集合，并采用增强型 `for` 循环遍历该集合，将各个方向依次拼接成字符串返回。
