@@ -274,7 +274,7 @@ world-of-zuul-1-template/
 
 房间移动主要由 `Game`、`Command` 和 `Room` 三个类共同完成。
 
-当 `Game` 识别到移动命令后，调用 `goRoom()` 方法进行处理。该方法首先通过 `Command.hasSecondWord()` 判断是否提供移动方向，随后通过 `getSecondWord()` 获取方向参数。
+当 `Game` 识别到移动命令后，调用 `goRoom()` 方法进行处理。该方法首先通过 `Command.hasSecondWord()` 判断是否提供移动方向。若未提供方向参数，则直接提示玩家输入移动方向，并结束本次移动操作。若已提供，则通过 `getSecondWord()` 获取方向参数。
 
 `Game` 将方向参数传递给当前房间的 `getExit()` 方法，由 `Room` 在出口映射中查找对应的目标房间。
 
@@ -282,7 +282,6 @@ world-of-zuul-1-template/
 
 - 若目标房间存在，则将 `currentRoom` 更新为目标房间，并调用 `getLongDescription()` 获取新房间的描述及出口信息。
 - 若目标房间不存在，则输出提示信息，保持玩家当前位置不变。
-- 若未提供方向参数，则直接提示玩家输入移动方向，并结束本次移动操作。
 
 整个移动过程中，`Room` 负责维护房间之间的连接关系，`Game` 负责判断移动结果以及更新玩家的位置状态。
 
@@ -290,7 +289,7 @@ world-of-zuul-1-template/
 
 游戏主循环由 `play()` 方法中的布尔变量 `finished` 控制，其初始值为 `false`。
 
-当玩家输入退出命令时，`processCommand()` 调用 `quit()` 方法，并通过 `Command.hasSecondWord()` 判断退出命令是否包含额外参数。
+当玩家输入退出命令时，`processCommand()` 调用 `quit()` 方法，由 `quit()` 方法通过 `command.hasSecondWord()` 判断退出命令是否包含额外参数。
 
 - 若命令包含额外参数，则输出提示信息并返回 `false`，游戏继续运行。
 - 若命令不包含额外参数，则返回 `true`，由 `processCommand()` 将该结果传递给 `play()` 方法。
