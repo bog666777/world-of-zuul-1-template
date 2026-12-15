@@ -296,7 +296,7 @@ world-of-zuul-1-template/
 
 当 `finished` 的值变为 `true` 时，主循环结束，程序输出告别信息，游戏正常退出。
 
-## 原版 UML 类图
+### 4. 样例的 UML 类图
 
 ```mermaid
 ---
