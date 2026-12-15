@@ -295,3 +295,97 @@ world-of-zuul-1-template/
 - 若命令不包含额外参数，则返回 `true`，由 `processCommand()` 将该结果传递给 `play()` 方法。
 
 当 `finished` 的值变为 `true` 时，主循环结束，程序输出告别信息，游戏正常退出。
+
+## 原版 UML 类图
+
+```mermaid
+---
+config:
+  theme: base
+  flowchart:
+    curve: linear
+  htmlLabels: false
+  fontFamily: "Segoe UI, Arial, sans-serif"
+  themeVariables:
+    fontSize: "16px"
+    background: "#FFFFFF"
+    primaryColor: "#FFFFFF"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#000000"
+    secondaryColor: "#FFFFFF"
+    tertiaryColor: "#FFFFFF"
+    lineColor: "#000000"
+    textColor: "#000000"
+    edgeLabelBackground: "#FFFFFF"
+  themeCSS: |
+    text, tspan {font-family: "Segoe UI", Arial, sans-serif;}
+    .label-group .text-inner-tspan {font-weight: 700; fill: #000000;}
+    .edgeTerminals .text-inner-tspan {font-weight: 600; fill: #000000;}
+    .edgeTerminals {font-size: 15px !important;}
+    .edge-pattern-dashed {stroke-dasharray: 6 4 !important;}
+    .relation {stroke-width: 1.4px !important;}
+---
+classDiagram
+    direction TB
+
+    class Main {
+        + main(args : String[]) void$
+    }
+
+    class Game {
+        - parser : Parser
+        - currentRoom : Room
+        + Game()
+        + play() void
+        - createRooms() void
+        - printWelcome() void
+        - processCommand(command : Command) boolean
+        - printHelp() void
+        - goRoom(command : Command) void
+        - quit(command : Command) boolean
+    }
+
+    class Room {
+        - description : String
+        - exits : HashMap~String, Room~
+        + Room(description : String)
+        + setExit(direction : String, neighbor : Room) void
+        + getShortDescription() String
+        + getLongDescription() String
+        + getExit(direction : String) Room
+        - getExitString() String
+    }
+
+    class Parser {
+        - commands : CommandWords
+        - reader : Scanner
+        + Parser()
+        + getCommand() Command
+        + showCommands() void
+    }
+
+    class Command {
+        - commandWord : String
+        - secondWord : String
+        + Command(firstWord : String, secondWord : String)
+        + getCommandWord() String
+        + getSecondWord() String
+        + isUnknown() boolean
+        + hasSecondWord() boolean
+    }
+
+    class CommandWords {
+        - validCommands : String[]$
+        + CommandWords()
+        + isCommand(aString : String) boolean
+        + showAll() void
+    }
+
+    Main ..> Game
+    Game --> "1" Room
+    Parser "1" <-- Game
+    Game ..> Command
+    Parser --> "1" CommandWords
+    Parser ..> Command
+    Room "0..*" <-- "0..*" Room
+```
