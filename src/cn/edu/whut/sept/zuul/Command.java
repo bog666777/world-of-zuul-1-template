@@ -1,7 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 /**
- * 保存一次玩家输入的解析结果，供 {@link Game} 分派命令。
+ * 保存一次玩家输入的解析结果，供 {@link Game} 分派命令.
  *
  * <p>{@link Parser} 用两个字符串分别表示命令词和可选参数。
  * 例如，输入 {@code go east} 时，命令词为 {@code go}，第二个单词为 {@code east}。
@@ -10,66 +10,60 @@ package cn.edu.whut.sept.zuul;
  * @author 彭鸿伟
  * @version 0.1.0
  */
-public class Command
-{
-    /** 已识别的命令词，输入为空或命令词未知时为 {@code null}。 */
+public class Command {
+    /** 已识别的命令词，输入为空或命令词未知时为 {@code null}. */
     private String commandWord;
 
-    /** 输入中的第二个单词，未提供时为 {@code null}。 */
+    /** 输入中的第二个单词，未提供时为 {@code null}. */
     private String secondWord;
 
     /**
-     * 使用解析器提供的命令词和第二个单词创建命令对象。
+     * 使用解析器提供的命令词和第二个单词创建命令对象.
      *
      * <p>命令词的合法性由解析器检查。本构造方法保留传入的两个值，
      * 即使命令词未知，第二个单词也可能存在。
      *
      * @param firstWord 已识别的命令词，无法识别时为 {@code null}
-     * @param secondWord 输入中的第二个单词，未提供时为 {@code null}
+     * @param argument 输入中的第二个单词，未提供时为 {@code null}
      */
-    public Command(String firstWord, String secondWord)
-    {
+    public Command(final String firstWord, final String argument) {
         commandWord = firstWord;
-        this.secondWord = secondWord;
+        this.secondWord = argument;
     }
 
     /**
-     * 获取用于分派命令的命令词。
+     * 获取用于分派命令的命令词.
      *
      * @return 已识别的命令词，命令未知时返回 {@code null}
      */
-    public String getCommandWord()
-    {
+    public String getCommandWord() {
         return commandWord;
     }
 
     /**
-     * 获取命令词之后的第一个参数，例如移动命令中的方向。
+     * 获取命令词之后的第一个参数，例如移动命令中的方向.
      *
      * @return 输入中的第二个单词，未提供时返回 {@code null}
      */
-    public String getSecondWord()
-    {
+    public String getSecondWord() {
         return secondWord;
     }
 
     /**
-     * 判断当前命令是否为未知命令。
+     * 判断当前命令是否为未知命令.
      *
      * @return 命令词为 {@code null} 时返回 {@code true}，否则返回 {@code false}
      */
-    public boolean isUnknown()
-    {
+    public boolean isUnknown() {
         return (commandWord == null);
     }
 
     /**
-     * 判断命令是否带有第二个单词，不检查该参数对当前命令是否有效。
+     * 判断命令是否带有第二个单词，不检查该参数对当前命令是否有效.
      *
      * @return 第二个单词存在时返回 {@code true}，否则返回 {@code false}
      */
-    public boolean hasSecondWord()
-    {
+    public boolean hasSecondWord() {
         return (secondWord != null);
     }
 }
