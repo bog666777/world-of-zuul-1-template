@@ -3,44 +3,85 @@ package cn.edu.whut.sept.zuul;
 import java.util.Set;
 import java.util.HashMap;
 
-public class Room
-{
+/**
+ * 表示游戏地图中的一个地点，保存房间描述和通往相邻房间的出口.
+ *
+ * <p>每个出口将一个方向映射到一个房间。连接是单向的，若需要原路返回，
+ * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Game} 维护。
+ *
+ * @author 彭鸿伟
+ * @version 0.1.0
+ */
+public class Room {
+    /** 描述当前位置的短语，不包含出口列表. */
     private String description;
+
+    /** 以方向为键、相邻房间为值的出口映射. */
     private HashMap<String, Room> exits;
 
-    public Room(String description)
-    {
-        this.description = description;
+    /**
+     * 创建一个尚未设置出口的房间.
+     *
+     * @param roomDescription 房间的位置描述，例如 {@code in a lecture theater}
+     */
+    public Room(final String roomDescription) {
+        this.description = roomDescription;
         exits = new HashMap<>();
     }
 
-    public void setExit(String direction, Room neighbor)
-    {
+    /**
+     * 为当前房间设置一个通往相邻房间的出口.
+     *
+     * <p>同一方向只能对应一个目标房间。再次设置相同方向时，
+     * 新的目标房间会替换原有目标，其他方向的出口保持不变。
+     *
+     * @param direction 从当前房间离开的方向，例如 {@code east}
+     * @param neighbor 沿该方向到达的房间
+     */
+    public void setExit(final String direction, final Room neighbor) {
         exits.put(direction, neighbor);
     }
 
-    public String getShortDescription()
-    {
+    /**
+     * 获取创建房间时提供的位置描述.
+     *
+     * @return 不包含出口列表的房间描述
+     */
+    public String getShortDescription() {
         return description;
     }
 
-    public String getLongDescription()
-    {
+    /**
+     * 生成玩家进入房间时看到的完整信息.
+     *
+     * @return 第一行为当前位置描述，第二行为以 {@code Exits:} 开头的出口列表
+     */
+    public String getLongDescription() {
         return "You are " + description + ".\n" + getExitString();
     }
 
-    private String getExitString()
-    {
+    /**
+     * 从出口映射中提取所有可用方向，生成出口列表.
+     *
+     * @return 以 {@code Exits:} 开头的方向列表，没有出口时仅返回该前缀
+     */
+    private String getExitString() {
         String returnString = "Exits:";
+        // 出口方向取自映射的键，HashMap 不保证这些方向的显示顺序。
         Set<String> keys = exits.keySet();
-        for(String exit : keys) {
+        for (String exit : keys) {
             returnString += " " + exit;
         }
         return returnString;
     }
 
-    public Room getExit(String direction)
-    {
+    /**
+     * 查询指定方向通往的房间. 查询本身不会改变玩家位置。
+     *
+     * @param direction 需要查询的出口方向
+     * @return 该方向连接的房间，没有对应出口时返回 {@code null}
+     */
+    public Room getExit(final String direction) {
         return exits.get(direction);
     }
 }
