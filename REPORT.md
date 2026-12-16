@@ -390,6 +390,40 @@ classDiagram
     Room "0..*" <-- "0..*" Room
 ```
 
+## 样例工程的代码标注与规范检查
+
+### 1. 代码标注
+
+本次代码标注参考了 [Oracle 的 Javadoc 文档注释规范（JDK 23）](https://docs.oracle.com/en/java/javase/23/docs/specs/javadoc/doc-comment-spec.html) 和样例工程中 `Game` 类的注释示例。在 `package-info.java` 中说明了包的功能及六个类之间的协作关系，在各类源文件中分别说明了类的职责、成员变量的含义、构造方法的初始化过程及普通方法的功能。
+
+方法注释按需使用 `@param`、`@return` 和 `@throws` 分别说明参数、返回值和可能抛出的异常。关键代码片段和语句使用 `//` 注释说明设计意图。例如，`Parser.getCommand()` 中的注释解释了按行分词的原因。当玩家只输入 `go` 时，解析器只在当前行内取词，避免将下一行的命令误读为移动方向。
+
+### 2. 代码风格检查与修正
+
+创建合并请求后，GitHub Actions 运行了样例工程预置的 `Lint Code Base` 工作流。该工作流通过 Super-Linter 调用 [Checkstyle](https://checkstyle.org/) 对本次变更涉及的 7 个 Java 源文件进行静态检查。
+
+首次检查共发现 108 条代码规范问题，涉及 14 项检查规则。其中 42 条与 Javadoc 注释的首句标点有关，其余 66 条来自样例工程原有代码。
+
+| 问题类型 | 检查规则 | 具体表现 | 数量（条） |
+| --- | --- | --- | ---: |
+| 注释首句标点 | `JavadocStyle` | 当前规则未将中文句号 `。` 识别为首句结束标点 | 42 |
+| 左大括号位置 | `LeftCurly` | 类或方法声明后的左大括号单独占一行 | 30 |
+| 形参修饰符 | `FinalParameters` | 构造方法或普通方法的形参缺少 `final` 修饰符 | 11 |
+| 关键字后的空格 | `WhitespaceAfter` | `if`、`for` 与左括号之间缺少空格 | 10 |
+| 右大括号位置 | `RightCurly` | 右大括号与后续的 `else` 或 `else if` 分行书写 | 5 |
+| 形参与成员变量重名 | `HiddenField` | `Command` 和 `Room` 的构造方法中存在与成员变量同名的形参 | 2 |
+| 常量命名 | `ConstantName` | `validCommands` 未按规则采用大写字母和下划线命名 | 1 |
+| 条件分支缺少大括号 | `NeedBraces` | `isCommand()` 中的 `if` 分支未使用大括号 | 1 |
+| 变量声明 | `MultipleVariableDeclarations` | `createRooms()` 在同一条语句中声明了五个房间变量 | 1 |
+| 运算符后的空格 | `NoWhitespaceAfter` | `! finished` 中的逻辑非运算符后多了一个空格 | 1 |
+| 代码行过长 | `LineLength` | `printWelcome()` 中一行代码长 88 个字符，超过了 80 个字符的限制 | 1 |
+| 构造方法可见性 | `HideUtilityClassConstructor` | 仅提供静态入口的 `Main` 类保留了隐式的公共构造方法 | 1 |
+| 行尾空格 | `RegexpSingleline` | `Parser.java` 中一条赋值语句的行尾存在多余空格 | 1 |
+| 文件末尾换行 | `NewlineAtEndOfFile` | `Game.java` 文件末尾缺少换行符 | 1 |
+| **合计** | | | **108** |
+
+以上 108 条问题均已按项目采用的 Checkstyle 规则修正。本地复查未发现违规项，GitHub Actions 中由 `push` 和 `pull_request` 触发的两项检查也均已通过。
+
 ## 项目版本管理与开发流程
 
 ### 1. 分支管理策略
