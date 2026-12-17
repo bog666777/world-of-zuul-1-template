@@ -1,7 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.Set;
 import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 表示游戏地图中的一个地点，保存房间描述和通往相邻房间的出口.
@@ -10,14 +10,14 @@ import java.util.HashMap;
  * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Game} 维护。
  *
  * @author 彭鸿伟
- * @version 0.1.0
+ * @version 0.2.0-SNAPSHOT
  */
 public class Room {
     /** 描述当前位置的短语，不包含出口列表. */
-    private String description;
+    private final String description;
 
     /** 以方向为键、相邻房间为值的出口映射. */
-    private HashMap<String, Room> exits;
+    private final Map<String, Room> exits;
 
     /**
      * 创建一个尚未设置出口的房间.
@@ -66,13 +66,12 @@ public class Room {
      * @return 以 {@code Exits:} 开头的方向列表，没有出口时仅返回该前缀
      */
     private String getExitString() {
-        String returnString = "Exits:";
+        StringBuilder result = new StringBuilder("Exits:");
         // 出口方向取自映射的键，HashMap 不保证这些方向的显示顺序。
-        Set<String> keys = exits.keySet();
-        for (String exit : keys) {
-            returnString += " " + exit;
+        for (String exit : exits.keySet()) {
+            result.append(' ').append(exit);
         }
-        return returnString;
+        return result.toString();
     }
 
     /**
