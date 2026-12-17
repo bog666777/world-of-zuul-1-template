@@ -10,18 +10,29 @@ import java.util.Scanner;
  * 例如，输入 {@code go east} 时，解析器识别 {@code go}，由游戏判断东侧是否有出口。
  *
  * @author 彭鸿伟
- * @version 0.1.0
+ * @version 0.2.0-SNAPSHOT
  */
 public class Parser {
-    /** 用于校验命令词和输出帮助列表的词表. */
-    private CommandWords commands;
+    /** 用于校验命令词和显示可用命令的注册表. */
+    private final CommandWords commands;
 
     /** 在各轮命令之间复用的标准输入读取器. */
-    private Scanner reader;
+    private final Scanner reader;
 
-    /** 创建命令词表，并将输入读取器连接到标准输入. */
+    /** 使用独立的默认命令注册表，从标准输入读取玩家命令. */
     public Parser() {
-        commands = new CommandWords();
+        this(new CommandWords());
+    }
+
+    /**
+     * 使用指定的命令注册表创建解析器，并连接到标准输入.
+     *
+     * <p>游戏传入自己的注册表，使解析器识别的命令与游戏能够分派的命令一致。
+     *
+     * @param registry 用于识别命令词的注册表
+     */
+    public Parser(final CommandWords registry) {
+        commands = registry;
         reader = new Scanner(System.in);
     }
 
@@ -44,11 +55,12 @@ public class Parser {
         inputLine = reader.nextLine();
 
         // 只在本行内取词，避免把下一行的命令误读为当前命令的参数。
-        Scanner tokenizer = new Scanner(inputLine);
-        if (tokenizer.hasNext()) {
-            word1 = tokenizer.next();
+        try (Scanner tokenizer = new Scanner(inputLine)) {
             if (tokenizer.hasNext()) {
-                word2 = tokenizer.next();
+                word1 = tokenizer.next();
+                if (tokenizer.hasNext()) {
+                    word2 = tokenizer.next();
+                }
             }
         }
 
@@ -59,7 +71,7 @@ public class Parser {
         }
     }
 
-    /** 在标准输出中列出当前词表支持的所有命令，供帮助信息使用. */
+    /** 在标准输出中按注册顺序列出解析器能够识别的全部命令. */
     public void showCommands() {
         commands.showAll();
     }

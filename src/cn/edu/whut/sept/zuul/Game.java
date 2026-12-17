@@ -5,26 +5,30 @@ package cn.edu.whut.sept.zuul;
  *
  * <p>{@link Main} 创建游戏对象后调用 {@link #play()}。
  * 每轮循环从 {@link Parser} 取得一个 {@link Command}，
- * 再根据命令词显示帮助、尝试移动或判断是否退出。
+ * 再从共享的 {@link CommandWords} 注册表中查找处理器并执行命令。
  *
  * <p>地图由相互连接的 {@link Room} 对象组成。
  * 移动成功时只需更新当前房间的引用，无需重新创建房间。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.1.0
+ * @version 0.2.0-SNAPSHOT
  */
 public class Game {
-    /** 负责读取玩家输入、解析命令并显示可用命令词的解析器. */
-    private Parser parser;
+    /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
+    private final CommandWords commands;
+
+    /** 负责读取玩家输入并解析命令的解析器. */
+    private final Parser parser;
 
     /** 玩家当前所在的房间，也是下一次查询出口的起点. */
     private Room currentRoom;
 
-    /** 先创建校园地图并设置玩家的初始位置，再初始化命令解析器. */
+    /** 创建校园地图和命令注册表，并让解析器使用同一份注册表. */
     public Game() {
         createRooms();
-        parser = new Parser();
+        commands = new CommandWords();
+        parser = new Parser(commands);
     }
 
     /**
@@ -90,82 +94,40 @@ public class Game {
     }
 
     /**
-     * 根据命令词分派本轮操作，并告知主循环是否结束游戏.
+     * 从注册表查找处理器并执行本轮命令.
      *
      * @param command 解析器返回的命令对象，也可能表示未知命令
-     * @return 玩家输入不带参数的 {@code quit} 时返回 {@code true}，其余情况返回 {@code false}
+     * @return 处理器请求结束游戏时返回 {@code true}，其余情况返回 {@code false}
      */
     private boolean processCommand(final Command command) {
-        boolean wantToQuit = false;
+        CommandHandler handler =
+                commands.getHandler(command.getCommandWord());
 
-        // 未知命令的命令词为 null，提前返回可避免在空引用上调用 equals。
-        if (command.isUnknown()) {
+        // 空白行和未知命令都找不到处理器，提示玩家后继续下一轮。
+        if (handler == null) {
             System.out.println("I don't know what you mean...");
             return false;
         }
 
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
-        } else if (commandWord.equals("go")) {
-            goRoom(command);
-        } else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        return wantToQuit;
-    }
-
-    /** 显示游戏场景提示，并通过解析器列出当前可用的命令词. */
-    private void printHelp() {
-        System.out.println("You are lost. You are alone. You wander");
-        System.out.println("around at the university.");
-        System.out.println();
-        System.out.println("Your command words are:");
-        parser.showCommands();
+        return handler.execute(command, this);
     }
 
     /**
-     * 按照移动命令指定的方向尝试进入相邻房间.
+     * 沿指定方向尝试进入相邻房间，仅在出口存在时更新玩家位置.
      *
-     * <p>缺少方向时提示玩家补充方向。若该方向没有出口，玩家留在原处。
-     * 只有找到目标房间时，才更新位置并显示新房间的描述和出口。
-     *
-     * @param command 移动命令，第二个单词表示移动方向
+     * @param direction 玩家指定的移动方向
+     * @return 移动后所在的房间，指定方向没有出口时返回 {@code null}
      */
-    private void goRoom(final Command command) {
-        if (!command.hasSecondWord()) {
-            // 缺少方向时结束本次移动，主循环会重新读取一条完整命令。
-            System.out.println("Go where?");
-            return;
-        }
-
-        String direction = command.getSecondWord();
-
+    Room tryMove(final String direction) {
         Room nextRoom = currentRoom.getExit(direction);
-
-        if (nextRoom == null) {
-            System.out.println("There is no door!");
-        } else {
+        if (nextRoom != null) {
             currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
         }
+        return nextRoom;
     }
 
-    /**
-     * 检查退出命令是否带有多余参数.
-     *
-     * <p>例如，输入 {@code quit now} 会显示 {@code Quit what?}，
-     * 随后继续等待下一条命令。
-     *
-     * @param command 玩家输入的退出命令
-     * @return 命令没有第二个单词时返回 {@code true}，否则返回 {@code false}
-     */
-    private boolean quit(final Command command) {
-        if (command.hasSecondWord()) {
-            System.out.println("Quit what?");
-            return false;
-        } else {
-            return true;
-        }
+    /** 按注册顺序显示当前游戏支持的全部命令，供 {@link HelpHandler} 使用. */
+    void showCommands() {
+        commands.showAll();
     }
 }
