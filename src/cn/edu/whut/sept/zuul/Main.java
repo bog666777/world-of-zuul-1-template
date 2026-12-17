@@ -1,30 +1,41 @@
 package cn.edu.whut.sept.zuul;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Scanner;
+
 /**
- * World of Zuul 游戏的程序入口.
+ * World of Zuul 游戏的程序入口，负责创建并组装游戏运行所需的依赖对象.
  *
- * <p>每次启动程序时，Main 都会创建一个新的 {@link Game} 实例。
- * 游戏地图和命令解析器由该实例在构造过程中初始化。
+ * <p>程序启动时创建命令注册表和输入读取器，
+ * 通过构造方法将注册表、输入读取器及输出流传入 {@link Game}。
+ * 游戏运行期间使用传入的对象完成命令识别及玩家交互。
  *
  * @author 彭鸿伟
- * @version 0.1.0
+ * @version 0.2.0-SNAPSHOT
  */
 public final class Main {
 
-    /** 程序通过静态方法启动，无需创建 Main 实例. */
+    /** 工具类仅提供程序入口，无需创建实例. */
     private Main() {
     }
 
     /**
-     * 创建游戏对象并调用 {@link Game#play()} 启动游戏主循环.
+     * 初始化游戏运行环境并启动游戏主循环.
      *
-     * <p>游戏先显示欢迎信息和初始位置，再等待玩家输入命令。
-     * 玩家输入不带参数的 {@code quit} 后，主循环结束，本方法随之返回。
+     * <p>使用 UTF-8 字符集读取玩家输入，通过标准输出显示游戏信息。
      *
      * @param args 命令行参数，当前版本未使用
+     * @throws java.util.NoSuchElementException 如果游戏退出前输入已结束
      */
     public static void main(final String[] args) {
-        Game game = new Game();
+        CommandWords commands = new CommandWords();
+
+        // 在程序入口指定输入来源和字符集，供整个游戏过程复用。
+        Scanner reader = new Scanner(
+                System.in, StandardCharsets.UTF_8);
+
+        // 将运行环境提供的输入输出对象传入游戏。
+        Game game = new Game(commands, reader, System.out);
         game.play();
     }
 }
