@@ -858,6 +858,26 @@ return result.toString();
 
 此外，同步更新包、类、成员变量及方法的 Javadoc 注释，使其与重构后的代码结构及功能保持一致。
 
+#### （7）单元测试
+
+针对重构后的命令处理机制及房间移动功能，使用 JUnit 5 在 `test/cn/edu/whut/sept/zuul` 目录下编写了 4 个测试类，共 15 个测试用例。
+
+| 测试类 | 被测类 | 测试用例 | 数量（个） |
+|---|---|---|---:|
+| `CommandWordsTest` | `CommandWords` | 查询已注册命令对应的处理器、查询未知命令、检查命令列表的展示顺序 | 3 |
+| `ParserTest` | `Parser` | 解析带参数的命令、无参数的命令、未知命令及空白输入 | 4 |
+| `CommandHandlerTest` | `GoHandler` | 指定有效方向、缺少方向参数、指定无效方向 | 3 |
+| `CommandHandlerTest` | `HelpHandler` | 显示帮助信息及已注册的命令列表 | 1 |
+| `CommandHandlerTest` | `QuitHandler` | 无参数时退出游戏、携带多余参数时拒绝退出 | 2 |
+| `GameTest` | `Game` | 移动成功后更新玩家位置、移动失败后保留原位置 | 2 |
+| **合计** | | | **15** |
+
+测试 `GoHandler` 时，预先设定移动结果，通过内存输出流检查处理器的提示信息。测试 `Game` 的 `tryMove()` 方法时，使用样例工程中的实际地图。例如，玩家进入实验室后向南移动失败，再向东移动仍能进入办公室，说明移动失败后玩家仍在实验室。
+
+通过 Maven Wrapper 运行上述测试，15 个用例全部通过，失败、错误及跳过的用例数均为 0。测试结果如下图所示。
+
+![JUnit 5 单元测试结果](img/test/unit-test-results.png)
+
 ## 项目版本管理与开发流程
 
 ### 1. 分支管理策略
