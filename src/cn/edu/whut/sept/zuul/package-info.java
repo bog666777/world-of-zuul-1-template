@@ -1,25 +1,17 @@
 /**
  * 提供以大学校园为场景的文本探险游戏 World of Zuul.
  *
- * <p>{@link Main} 创建命令注册表、输入读取器及游戏实例，
- * 通过构造方法向 {@link Game} 传入运行所需的依赖对象。
- * 游戏负责初始化地图、维护玩家位置、控制主循环及显示交互信息。
+ * <p>本包包含游戏启动、游戏控制、命令处理和地图管理四个部分。
+ * {@link Main} 创建游戏实例并启动游戏。{@link Game} 初始化地图、记录玩家位置，
+ * 并在主循环中分派命令。
  *
- * <p>{@link Parser} 使用外部传入的读取器获取玩家输入，
- * 根据共享的 {@link CommandWords} 注册表识别命令词，
- * 并将命令词及可选参数封装成 {@link Command} 对象。
+ * <p>{@link Parser} 读取玩家输入，借助 {@link CommandWords} 识别命令词，
+ * 再将命令词和可选参数封装成 {@link Command}，交给游戏主循环处理。
  *
- * <p>游戏主循环从注册表中取得对应的 {@link CommandHandler}。
- * {@link GoHandler} 处理移动请求，{@link QuitHandler} 判断是否退出游戏，
- * {@link HelpHandler} 显示游戏提示及可用命令。
- *
- * <p>各命令处理器通过游戏提供的输出方法反馈执行结果。
- * 输入来源与输出目标由调用方指定，便于在测试时提供模拟输入并获取程序输出。
- *
- * <p>每个 {@link Room} 表示校园中的一个地点，保存地点描述及各个方向的出口。
+ * <p>每个 {@link Room} 表示校园中的一个地点，保存地点描述和各个方向的出口。
  * 玩家移动时，游戏通过当前房间的出口查找目标房间。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.1.0
  */
 package cn.edu.whut.sept.zuul;

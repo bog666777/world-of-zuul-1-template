@@ -1,76 +1,46 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 /**
- * 维护命令词和命令处理器之间的映射，供命令识别、分派及帮助信息共用.
+ * 维护游戏支持的命令词，供 {@link Parser} 校验输入和显示帮助信息.
  *
- * <p>{@link Parser} 查询命令词是否已注册，{@link Game} 根据同一个命令词
- * 取得对应的 {@link CommandHandler}。新增命令时，在构造方法中注册其处理器即可。
+ * <p>命令识别和帮助列表使用同一份词表。命令词匹配后，
+ * 相应参数的含义及有效性由 {@link Game} 在执行命令时判断。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.1.0
  */
 public class CommandWords {
-    /** 按注册顺序保存命令词及其对应的处理器. */
-    private final Map<String, CommandHandler> handlers;
+    /** 按帮助信息的显示顺序保存命令词，所有实例共享此数组. */
+    private static final String[] VALID_COMMANDS = {
+            "go", "quit", "help"
+    };
 
-    /** 创建命令注册表，按帮助信息中的显示顺序注册内置命令. */
+    /** 创建供解析器使用的命令词管理对象. */
     public CommandWords() {
-        // LinkedHashMap 保留插入顺序，帮助列表与注册顺序一致。
-        handlers = new LinkedHashMap<>();
-        register("go", new GoHandler());
-        register("quit", new QuitHandler());
-        register("help", new HelpHandler());
+        // 命令词表由所有实例共享，无需在此重复创建。
     }
 
     /**
-     * 将命令词与执行该命令的处理器关联起来.
+     * 检查输入是否与词表中的某个命令词完全匹配，比较时区分大小写.
      *
-     * @param word 玩家输入的命令词
-     * @param handler 该命令对应的处理器
+     * @param aString 待检查的命令词，空白行对应 {@code null}
+     * @return 找到匹配项时返回 {@code true}，否则返回 {@code false}
      */
-    private void register(final String word, final CommandHandler handler) {
-        handlers.put(word, handler);
-    }
-
-    /**
-     * 检查命令词是否已注册，匹配时区分大小写.
-     *
-     * @param word 待检查的命令词，空白行对应 {@code null}
-     * @return 已注册时返回 {@code true}，否则返回 {@code false}
-     */
-    public boolean isCommand(final String word) {
-        return handlers.containsKey(word);
-    }
-
-    /**
-     * 根据命令词查找对应的处理器.
-     *
-     * @param word 解析得到的命令词，未知命令对应 {@code null}
-     * @return 对应的处理器，未找到时返回 {@code null}
-     */
-    CommandHandler getHandler(final String word) {
-        return handlers.get(word);
-    }
-
-    /**
-     * 按注册顺序生成当前支持的命令列表.
-     *
-     * <p>直接从注册表的键集合中获取命令词，
-     * 新增命令后无需单独修改帮助列表。
-     * 每个命令词后保留两个空格，与原有显示格式保持一致。
-     *
-     * @return 包含全部已注册命令词的字符串，不包含末尾换行符
-     */
-    public String getCommandList() {
-        StringBuilder result = new StringBuilder();
-
-        for (String word : handlers.keySet()) {
-            result.append(word).append("  ");
+    public boolean isCommand(final String aString) {
+        for (int i = 0; i < VALID_COMMANDS.length; i++) {
+            // aString 可能为 null，因此由词表中的命令词调用 equals。
+            if (VALID_COMMANDS[i].equals(aString)) {
+                return true;
+            }
         }
+        return false;
+    }
 
-        return result.toString();
+    /** 按照命令词表中的顺序输出所有可用命令. */
+    public void showAll() {
+        for (String command: VALID_COMMANDS) {
+            System.out.print(command + "  ");
+        }
+        System.out.println();
     }
 }
