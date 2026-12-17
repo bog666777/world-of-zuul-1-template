@@ -55,11 +55,22 @@ public class CommandWords {
         return handlers.get(word);
     }
 
-    /** 按注册顺序输出所有命令词，每个命令词后保留两个空格. */
-    public void showAll() {
+    /**
+     * 按注册顺序生成当前支持的命令列表.
+     *
+     * <p>直接从注册表的键集合中获取命令词，
+     * 新增命令后无需单独修改帮助列表。
+     * 每个命令词后保留两个空格，与原有显示格式保持一致。
+     *
+     * @return 包含全部已注册命令词的字符串，不包含末尾换行符
+     */
+    public String getCommandList() {
+        StringBuilder result = new StringBuilder();
+
         for (String word : handlers.keySet()) {
-            System.out.print(word + "  ");
+            result.append(word).append("  ");
         }
-        System.out.println();
+
+        return result.toString();
     }
 }

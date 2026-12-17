@@ -18,15 +18,15 @@ final class HelpHandler implements CommandHandler {
      * 先输出游戏提示，再按注册顺序列出可用命令.
      *
      * @param command 帮助命令，忽略命令词之后的参数
-     * @param game 提供当前可用命令列表的游戏实例
+     * @param game 负责显示帮助信息及可用命令列表的游戏实例
      * @return 始终返回 {@code false}，显示帮助后继续游戏
      */
     @Override
     public boolean execute(final Command command, final Game game) {
-        System.out.println("You are lost. You are alone. You wander");
-        System.out.println("around at the university.");
-        System.out.println();
-        System.out.println("Your command words are:");
+        game.printLine("You are lost. You are alone. You wander");
+        game.printLine("around at the university.");
+        game.printLine("");
+        game.printLine("Your command words are:");
         game.showCommands();
         return false;
     }

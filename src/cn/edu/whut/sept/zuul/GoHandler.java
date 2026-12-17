@@ -19,23 +19,23 @@ final class GoHandler implements CommandHandler {
      * 尝试沿命令指定的方向移动，成功后显示目标房间的描述和出口.
      *
      * @param command 移动命令，第二个单词为移动方向
-     * @param game 记录玩家当前位置的游戏实例
+     * @param game 负责更新玩家位置并显示移动结果的游戏实例
      * @return 始终返回 {@code false}，移动结束后继续等待输入
      */
     @Override
     public boolean execute(final Command command, final Game game) {
         if (!command.hasSecondWord()) {
             // 方向缺失时保留当前位置，下一行仍作为一条新命令读取。
-            System.out.println("Go where?");
+            game.printLine("Go where?");
             return false;
         }
 
         String direction = command.getSecondWord();
         Room nextRoom = game.tryMove(direction);
         if (nextRoom == null) {
-            System.out.println("There is no door!");
+            game.printLine("There is no door!");
         } else {
-            System.out.println(nextRoom.getLongDescription());
+            game.printLine(nextRoom.getLongDescription());
         }
 
         return false;

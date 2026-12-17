@@ -19,13 +19,13 @@ final class QuitHandler implements CommandHandler {
      * 检查退出命令是否带有多余的参数.
      *
      * @param command 玩家输入的退出命令
-     * @param game 当前游戏实例，退出判断只取决于命令参数
+     * @param game 用于显示退出命令参数错误提示的游戏实例
      * @return 没有第二个单词时返回 {@code true}，否则返回 {@code false}
      */
     @Override
     public boolean execute(final Command command, final Game game) {
         if (command.hasSecondWord()) {
-            System.out.println("Quit what?");
+            game.printLine("Quit what?");
             return false;
         }
         return true;

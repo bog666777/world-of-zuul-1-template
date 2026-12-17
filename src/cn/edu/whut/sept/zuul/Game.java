@@ -1,11 +1,17 @@
 package cn.edu.whut.sept.zuul;
 
+import java.io.PrintStream;
+import java.util.Scanner;
+
 /**
  * 控制一次 World of Zuul 游戏的运行，维护地图中的当前位置.
  *
  * <p>{@link Main} 创建游戏对象后调用 {@link #play()}。
  * 每轮循环从 {@link Parser} 取得一个 {@link Command}，
  * 再从共享的 {@link CommandWords} 注册表中查找处理器并执行命令。
+ *
+ * <p>命令注册表、输入读取器和输出流由外部传入。
+ * 游戏通过共享的注册表完成命令识别与分派，并使用指定的输出流显示信息。
  *
  * <p>地图由相互连接的 {@link Room} 对象组成。
  * 移动成功时只需更新当前房间的引用，无需重新创建房间。
@@ -21,14 +27,30 @@ public class Game {
     /** 负责读取玩家输入并解析命令的解析器. */
     private final Parser parser;
 
+    /** 用于显示游戏信息、输入提示及命令执行结果的输出流. */
+    private final PrintStream output;
+
     /** 玩家当前所在的房间，也是下一次查询出口的起点. */
     private Room currentRoom;
 
-    /** 创建校园地图和命令注册表，并让解析器使用同一份注册表. */
-    public Game() {
+    /**
+     * 使用指定的命令注册表、输入读取器和输出流创建游戏.
+     *
+     * <p>解析器与游戏共享同一个命令注册表，确保命令识别与分派保持一致。
+     * 输入读取器和输出流由调用方提供，并由调用方管理其生命周期。
+     *
+     * @param registry 保存命令词及对应处理器的注册表
+     * @param input 用于读取玩家命令的输入读取器
+     * @param out 用于显示游戏信息及操作结果的输出流
+     */
+    public Game(final CommandWords registry,
+                final Scanner input,
+                final PrintStream out) {
+        commands = registry;
+        parser = new Parser(commands, input);
+        output = out;
+
         createRooms();
-        commands = new CommandWords();
-        parser = new Parser(commands);
     }
 
     /**
@@ -65,32 +87,40 @@ public class Game {
     /**
      * 显示欢迎信息并启动命令处理循环.
      *
-     * <p>每轮读取并执行一条命令。只有不带参数的 {@code quit} 才会结束循环，
-     * 随后输出告别信息并返回调用方。
+     * <p>每轮循环先显示输入提示，再由解析器读取命令。
+     * 命令处理器返回结束游戏的标志后，主循环停止并输出告别信息。
      *
-     * @throws java.util.NoSuchElementException 如果等待下一条命令时标准输入已结束
+     * @throws java.util.NoSuchElementException 如果等待命令时输入已结束
+     * @throws IllegalStateException 如果输入读取器已关闭
      */
     public void play() {
         printWelcome();
 
         boolean finished = false;
+
         while (!finished) {
+            // 提示符不包含换行符，读取命令前主动刷新输出流。
+            output.print("> ");
+            output.flush();
+
             Command command = parser.getCommand();
-            // 返回值表示是否结束游戏，移动失败或命令未知时仍会继续读取输入。
+
+            // 根据命令处理器的返回值决定是否继续读取输入。
             finished = processCommand(command);
         }
-        System.out.println("Thank you for playing.  Good bye.");
+
+        output.println("Thank you for playing.  Good bye.");
     }
 
     /** 输出欢迎语、帮助提示以及起始房间的位置和可用出口. */
     private void printWelcome() {
-        System.out.println();
-        System.out.println("Welcome to the World of Zuul!");
-        System.out.println(
+        output.println();
+        output.println("Welcome to the World of Zuul!");
+        output.println(
                 "World of Zuul is a new, incredibly boring adventure game.");
-        System.out.println("Type 'help' if you need help.");
-        System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        output.println("Type 'help' if you need help.");
+        output.println();
+        output.println(currentRoom.getLongDescription());
     }
 
     /**
@@ -105,7 +135,7 @@ public class Game {
 
         // 空白行和未知命令都找不到处理器，提示玩家后继续下一轮。
         if (handler == null) {
-            System.out.println("I don't know what you mean...");
+            output.println("I don't know what you mean...");
             return false;
         }
 
@@ -126,8 +156,25 @@ public class Game {
         return nextRoom;
     }
 
-    /** 按注册顺序显示当前游戏支持的全部命令，供 {@link HelpHandler} 使用. */
+    /**
+     * 将一行游戏信息写入当前游戏使用的输出流.
+     *
+     * <p>命令处理器通过此方法显示操作结果，
+     * 无需自行选择输出设备或管理输出流。
+     *
+     * @param message 需要显示的文本，空字符串用于输出空行
+     */
+    void printLine(final String message) {
+        output.println(message);
+    }
+
+    /**
+     * 按注册顺序显示当前游戏支持的全部命令.
+     *
+     * <p>命令列表由 {@link CommandWords} 生成，
+     * 游戏负责将其写入指定的输出流。
+     */
     void showCommands() {
-        commands.showAll();
+        output.println(commands.getCommandList());
     }
 }
