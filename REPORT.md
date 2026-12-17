@@ -577,14 +577,286 @@ if (commandWord.equals("help")) {
 | 字符串拼接 | 使用 `StringBuilder` 构建房间出口信息 |
 | 控制台输出 | 降低游戏逻辑对 `System.out` 的直接依赖，方便后续单元测试 |
 
-#### （5）引入 Maven 及持续代码质量分析工具
+### 5. 项目构建与依赖管理
 
-为方便后续功能开发、依赖管理及单元测试，计划引入以下两种工具。
+为统一项目构建方式，方便后续功能扩充及单元测试，引入 [Apache Maven](https://maven.apache.org/) 进行项目构建及依赖管理，并通过 Maven Wrapper 统一 Maven 版本。
 
-- **Maven** 是一款项目构建与依赖管理工具。通过 `pom.xml` 统一管理项目依赖、编译配置及测试环境，方便后续引入 JUnit 编写和执行单元测试。
-- **SonarQube** 是一款代码质量分析工具。计划将其集成到 GitHub Actions 工作流中，在代码推送及创建合并请求时自动进行分析，持续检测潜在缺陷、重复代码及影响代码可维护性的问题。
+在项目根目录下创建 `pom.xml` 文件，保留样例工程原有的源码目录结构，主要配置如下。
 
-通过上述工具，可以统一项目构建与测试流程，并在后续开发过程中及时发现和修正代码质量问题。
+| 配置项 | 配置内容 | 作用 |
+|---|---|---|
+| Maven 版本 | 3.9.16 | 统一项目构建环境 |
+| Java 编译目标 | Java 17 | 指定源代码编译目标版本 |
+| 测试框架 | JUnit Jupiter 5.14.5 | 为后续单元测试提供支持 |
+| 源码目录 | `src` | 存放项目源代码 |
+| 测试目录 | `test` | 存放单元测试代码 |
+| 构建输出目录 | `target` | 存放编译及打包生成的文件 |
+
+同时，在 `.gitignore` 文件中添加 `/target/`，避免将 Maven 构建过程中生成的文件提交至版本库。
+
+### 6. 重构方案的实现
+
+#### （1）引入命令模式
+
+新增 `CommandHandler` 接口，统一定义命令处理类的执行方法。
+
+```java
+interface CommandHandler {
+
+    boolean execute(Command command, Game game);
+}
+```
+
+将原有 `Game` 类中的命令执行逻辑分别封装至 `GoHandler`、`QuitHandler` 和 `HelpHandler` 三个命令处理类中。
+
+以 `GoHandler` 类为例。
+
+```java
+final class GoHandler implements CommandHandler {
+
+    GoHandler() {
+    }
+
+    @Override
+    public boolean execute(final Command command, final Game game) {
+        if (!command.hasSecondWord()) {
+            game.printLine("Go where?");
+            return false;
+        }
+
+        String direction = command.getSecondWord();
+        Room nextRoom = game.tryMove(direction);
+        if (nextRoom == null) {
+            game.printLine("There is no door!");
+        } else {
+            game.printLine(nextRoom.getLongDescription());
+        }
+
+        return false;
+    }
+}
+```
+
+`GoHandler` 类负责检查命令参数、处理房间移动并反馈执行结果。各命令处理类通过实现 `execute()` 方法完成对应操作，返回值表示是否结束游戏。
+
+改进后的优点如下。
+
+- 将不同命令的执行逻辑独立封装，符合单一职责原则。
+- 降低 `Game` 类的代码复杂度。
+- 便于独立维护及测试各个命令。
+
+#### （2）建立统一的命令注册表
+
+移除 `CommandWords` 类中原有的静态命令词数组，建立命令词与命令处理对象之间的映射关系。
+
+```java
+private final Map<String, CommandHandler> handlers;
+
+public CommandWords() {
+    handlers = new LinkedHashMap<>();
+    register("go", new GoHandler());
+    register("quit", new QuitHandler());
+    register("help", new HelpHandler());
+}
+
+private void register(final String word, final CommandHandler handler) {
+    handlers.put(word, handler);
+}
+```
+
+通过注册表完成命令识别及处理对象的查找。
+
+```java
+public boolean isCommand(final String word) {
+    return handlers.containsKey(word);
+}
+
+CommandHandler getHandler(final String word) {
+    return handlers.get(word);
+}
+```
+
+通过遍历注册表的键集合生成可用命令列表。
+
+```java
+public String getCommandList() {
+    StringBuilder result = new StringBuilder();
+
+    for (String word : handlers.keySet()) {
+        result.append(word).append("  ");
+    }
+
+    return result.toString();
+}
+```
+
+使用 `Map` 接口声明命令注册表，采用 `LinkedHashMap` 作为具体实现，使帮助信息中的命令展示顺序与注册顺序保持一致。
+
+改进后的优点如下。
+
+- 统一管理命令的注册、识别、查找及展示。
+- 避免命令词与执行逻辑分散维护造成的不一致。
+- 在哈希分布良好的情况下，命令查找的平均时间复杂度由 O(n) 降低至 O(1)。
+
+#### （3）重构命令分派逻辑
+
+移除 `Game` 类的 `processCommand()` 方法中原有的连续条件分支，通过命令注册表完成命令分派。
+
+```java
+private boolean processCommand(final Command command) {
+    CommandHandler handler =
+            commands.getHandler(command.getCommandWord());
+
+    if (handler == null) {
+        output.println("I don't know what you mean...");
+        return false;
+    }
+
+    return handler.execute(command, this);
+}
+```
+
+当玩家输入命令后，程序根据命令词查找对应的处理对象。若查找失败，则提示玩家输入了未知命令，否则调用相应处理对象的 `execute()` 方法。
+
+以新增查看房间信息的 `look` 命令为例，若后续需要扩充该功能，在编写 `LookHandler` 类后，只需在 `CommandWords` 类的构造方法中增加一条注册语句。
+
+```java
+register("look", new LookHandler());
+```
+
+即可完成新命令的注册，并同步更新命令识别及帮助列表。
+
+改进后的优点如下。
+
+- 新增命令无需修改 `processCommand()` 方法，符合开闭原则。
+- 避免条件分支随命令数量增加而不断膨胀。
+- 降低命令分派逻辑与具体命令实现之间的耦合程度。
+
+#### （4）实现构造方法依赖注入
+
+由 `Main` 类统一创建命令注册表及输入读取器，并将相关依赖传入 `Game` 类。
+
+```java
+CommandWords commands = new CommandWords();
+
+Scanner reader = new Scanner(
+        System.in, StandardCharsets.UTF_8);
+
+Game game = new Game(commands, reader, System.out);
+game.play();
+```
+
+修改 `Game` 类的构造方法。
+
+```java
+public Game(final CommandWords registry,
+            final Scanner input,
+            final PrintStream out) {
+    commands = registry;
+    parser = new Parser(commands, input);
+    output = out;
+
+    createRooms();
+}
+```
+
+修改 `Parser` 类的构造方法。
+
+```java
+public Parser(final CommandWords registry,
+              final Scanner input) {
+    commands = registry;
+    reader = input;
+}
+```
+
+通过构造方法传入对象所需的依赖，使 `Game` 与 `Parser` 共同使用同一个命令注册表，保证命令识别与命令分派的一致性。
+
+改进后的优点如下。
+
+- 将依赖对象的创建与使用分离。
+- 明确各个类之间的依赖关系。
+- 支持在单元测试中传入预先构造的测试对象。
+
+#### （5）实现输入输出解耦
+
+将原有分散在各个类中的控制台输出操作交由 `Game` 类统一管理，通过构造方法传入的 `PrintStream` 对象完成信息输出。
+
+```java
+void printLine(final String message) {
+    output.println(message);
+}
+
+void showCommands() {
+    output.println(commands.getCommandList());
+}
+```
+
+各命令处理类通过调用上述方法反馈执行结果。以 `QuitHandler` 类为例。
+
+```java
+@Override
+public boolean execute(final Command command, final Game game) {
+    if (command.hasSecondWord()) {
+        game.printLine("Quit what?");
+        return false;
+    }
+    return true;
+}
+```
+
+同时，将命令输入提示移至 `Game` 类的游戏主循环中，`Parser` 类仅负责读取及解析命令。
+
+重构后，仅 `Main` 类直接引用 `System.in` 和 `System.out`。
+
+改进后的优点如下。
+
+- 降低游戏逻辑对控制台输入输出的依赖。
+- 可以使用预设字符串模拟玩家输入。
+- 可以通过内存输出流收集程序输出，方便自动化测试。
+
+#### （6）其他代码质量改进
+
+结合前述 PMD 静态代码分析结果，在重构过程中对以下问题进行了修正。
+
+##### ① 成员变量及集合类型声明
+
+```java
+private final String description;
+private final Map<String, Room> exits;
+```
+
+使用 `final` 限制成员变量的重新赋值，并通过 `Map` 接口声明出口映射，降低对具体集合实现类的依赖。
+
+##### ② 输入资源管理
+
+```java
+try (Scanner tokenizer = new Scanner(inputLine)) {
+    if (tokenizer.hasNext()) {
+        word1 = tokenizer.next();
+
+        if (tokenizer.hasNext()) {
+            word2 = tokenizer.next();
+        }
+    }
+}
+```
+
+使用 `try-with-resources` 自动关闭用于单行分词的 `Scanner` 对象，避免手动管理临时读取器的生命周期。
+
+##### ③ 字符串拼接
+
+```java
+StringBuilder result = new StringBuilder("Exits:");
+for (String exit : exits.keySet()) {
+    result.append(' ').append(exit);
+}
+return result.toString();
+```
+
+使用 `StringBuilder` 替换循环中的字符串累加操作，减少字符串拼接过程中可能产生的中间对象。
+
+此外，同步更新包、类、成员变量及方法的 Javadoc 注释，使其与重构后的代码结构及功能保持一致。
 
 ## 项目版本管理与开发流程
 
