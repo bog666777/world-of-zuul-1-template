@@ -1,56 +1,30 @@
 package cn.edu.whut.sept.zuul;
 
-import java.io.PrintStream;
-import java.util.Scanner;
-
 /**
  * 控制一次 World of Zuul 游戏的运行，维护地图中的当前位置.
  *
  * <p>{@link Main} 创建游戏对象后调用 {@link #play()}。
  * 每轮循环从 {@link Parser} 取得一个 {@link Command}，
- * 再从共享的 {@link CommandWords} 注册表中查找处理器并执行命令。
- *
- * <p>命令注册表、输入读取器和输出流由外部传入。
- * 游戏通过共享的注册表完成命令识别与分派，并使用指定的输出流显示信息。
+ * 再根据命令词显示帮助、尝试移动或判断是否退出。
  *
  * <p>地图由相互连接的 {@link Room} 对象组成。
  * 移动成功时只需更新当前房间的引用，无需重新创建房间。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.1.0
  */
 public class Game {
-    /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
-    private final CommandWords commands;
-
-    /** 负责读取玩家输入并解析命令的解析器. */
-    private final Parser parser;
-
-    /** 用于显示游戏信息、输入提示及命令执行结果的输出流. */
-    private final PrintStream output;
+    /** 负责读取玩家输入、解析命令并显示可用命令词的解析器. */
+    private Parser parser;
 
     /** 玩家当前所在的房间，也是下一次查询出口的起点. */
     private Room currentRoom;
 
-    /**
-     * 使用指定的命令注册表、输入读取器和输出流创建游戏.
-     *
-     * <p>解析器与游戏共享同一个命令注册表，确保命令识别与分派保持一致。
-     * 输入读取器和输出流由调用方提供，并由调用方管理其生命周期。
-     *
-     * @param registry 保存命令词及对应处理器的注册表
-     * @param input 用于读取玩家命令的输入读取器
-     * @param out 用于显示游戏信息及操作结果的输出流
-     */
-    public Game(final CommandWords registry,
-                final Scanner input,
-                final PrintStream out) {
-        commands = registry;
-        parser = new Parser(commands, input);
-        output = out;
-
+    /** 先创建校园地图并设置玩家的初始位置，再初始化命令解析器. */
+    public Game() {
         createRooms();
+        parser = new Parser();
     }
 
     /**
@@ -87,94 +61,111 @@ public class Game {
     /**
      * 显示欢迎信息并启动命令处理循环.
      *
-     * <p>每轮循环先显示输入提示，再由解析器读取命令。
-     * 命令处理器返回结束游戏的标志后，主循环停止并输出告别信息。
+     * <p>每轮读取并执行一条命令。只有不带参数的 {@code quit} 才会结束循环，
+     * 随后输出告别信息并返回调用方。
      *
-     * @throws java.util.NoSuchElementException 如果等待命令时输入已结束
-     * @throws IllegalStateException 如果输入读取器已关闭
+     * @throws java.util.NoSuchElementException 如果等待下一条命令时标准输入已结束
      */
     public void play() {
         printWelcome();
 
         boolean finished = false;
-
         while (!finished) {
-            // 提示符不包含换行符，读取命令前主动刷新输出流。
-            output.print("> ");
-            output.flush();
-
             Command command = parser.getCommand();
-
-            // 根据命令处理器的返回值决定是否继续读取输入。
+            // 返回值表示是否结束游戏，移动失败或命令未知时仍会继续读取输入。
             finished = processCommand(command);
         }
-
-        output.println("Thank you for playing.  Good bye.");
+        System.out.println("Thank you for playing.  Good bye.");
     }
 
     /** 输出欢迎语、帮助提示以及起始房间的位置和可用出口. */
     private void printWelcome() {
-        output.println();
-        output.println("Welcome to the World of Zuul!");
-        output.println(
+        System.out.println();
+        System.out.println("Welcome to the World of Zuul!");
+        System.out.println(
                 "World of Zuul is a new, incredibly boring adventure game.");
-        output.println("Type 'help' if you need help.");
-        output.println();
-        output.println(currentRoom.getLongDescription());
+        System.out.println("Type 'help' if you need help.");
+        System.out.println();
+        System.out.println(currentRoom.getLongDescription());
     }
 
     /**
-     * 从注册表查找处理器并执行本轮命令.
+     * 根据命令词分派本轮操作，并告知主循环是否结束游戏.
      *
      * @param command 解析器返回的命令对象，也可能表示未知命令
-     * @return 处理器请求结束游戏时返回 {@code true}，其余情况返回 {@code false}
+     * @return 玩家输入不带参数的 {@code quit} 时返回 {@code true}，其余情况返回 {@code false}
      */
     private boolean processCommand(final Command command) {
-        CommandHandler handler =
-                commands.getHandler(command.getCommandWord());
+        boolean wantToQuit = false;
 
-        // 空白行和未知命令都找不到处理器，提示玩家后继续下一轮。
-        if (handler == null) {
-            output.println("I don't know what you mean...");
+        // 未知命令的命令词为 null，提前返回可避免在空引用上调用 equals。
+        if (command.isUnknown()) {
+            System.out.println("I don't know what you mean...");
             return false;
         }
 
-        return handler.execute(command, this);
-    }
-
-    /**
-     * 沿指定方向尝试进入相邻房间，仅在出口存在时更新玩家位置.
-     *
-     * @param direction 玩家指定的移动方向
-     * @return 移动后所在的房间，指定方向没有出口时返回 {@code null}
-     */
-    Room tryMove(final String direction) {
-        Room nextRoom = currentRoom.getExit(direction);
-        if (nextRoom != null) {
-            currentRoom = nextRoom;
+        String commandWord = command.getCommandWord();
+        if (commandWord.equals("help")) {
+            printHelp();
+        } else if (commandWord.equals("go")) {
+            goRoom(command);
+        } else if (commandWord.equals("quit")) {
+            wantToQuit = quit(command);
         }
-        return nextRoom;
+        return wantToQuit;
+    }
+
+    /** 显示游戏场景提示，并通过解析器列出当前可用的命令词. */
+    private void printHelp() {
+        System.out.println("You are lost. You are alone. You wander");
+        System.out.println("around at the university.");
+        System.out.println();
+        System.out.println("Your command words are:");
+        parser.showCommands();
     }
 
     /**
-     * 将一行游戏信息写入当前游戏使用的输出流.
+     * 按照移动命令指定的方向尝试进入相邻房间.
      *
-     * <p>命令处理器通过此方法显示操作结果，
-     * 无需自行选择输出设备或管理输出流。
+     * <p>缺少方向时提示玩家补充方向。若该方向没有出口，玩家留在原处。
+     * 只有找到目标房间时，才更新位置并显示新房间的描述和出口。
      *
-     * @param message 需要显示的文本，空字符串用于输出空行
+     * @param command 移动命令，第二个单词表示移动方向
      */
-    void printLine(final String message) {
-        output.println(message);
+    private void goRoom(final Command command) {
+        if (!command.hasSecondWord()) {
+            // 缺少方向时结束本次移动，主循环会重新读取一条完整命令。
+            System.out.println("Go where?");
+            return;
+        }
+
+        String direction = command.getSecondWord();
+
+        Room nextRoom = currentRoom.getExit(direction);
+
+        if (nextRoom == null) {
+            System.out.println("There is no door!");
+        } else {
+            currentRoom = nextRoom;
+            System.out.println(currentRoom.getLongDescription());
+        }
     }
 
     /**
-     * 按注册顺序显示当前游戏支持的全部命令.
+     * 检查退出命令是否带有多余参数.
      *
-     * <p>命令列表由 {@link CommandWords} 生成，
-     * 游戏负责将其写入指定的输出流。
+     * <p>例如，输入 {@code quit now} 会显示 {@code Quit what?}，
+     * 随后继续等待下一条命令。
+     *
+     * @param command 玩家输入的退出命令
+     * @return 命令没有第二个单词时返回 {@code true}，否则返回 {@code false}
      */
-    void showCommands() {
-        output.println(commands.getCommandList());
+    private boolean quit(final Command command) {
+        if (command.hasSecondWord()) {
+            System.out.println("Quit what?");
+            return false;
+        } else {
+            return true;
+        }
     }
 }

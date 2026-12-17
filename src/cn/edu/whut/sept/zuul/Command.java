@@ -8,14 +8,14 @@ package cn.edu.whut.sept.zuul;
  * {@link #isUnknown()} 判断命令能否识别，{@link #hasSecondWord()} 判断是否带参数。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.1.0
  */
 public class Command {
     /** 已识别的命令词，输入为空或命令词未知时为 {@code null}. */
-    private final String commandWord;
+    private String commandWord;
 
     /** 输入中的第二个单词，未提供时为 {@code null}. */
-    private final String secondWord;
+    private String secondWord;
 
     /**
      * 使用解析器提供的命令词和第二个单词创建命令对象.
