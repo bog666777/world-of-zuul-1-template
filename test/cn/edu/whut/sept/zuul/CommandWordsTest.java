@@ -1,0 +1,61 @@
+package cn.edu.whut.sept.zuul;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 对 {@link CommandWords} 类的命令注册及查询功能进行单元测试.
+ *
+ * <p>验证命令词与处理器之间的映射关系、未知命令的处理方式
+ * 以及已注册命令的展示顺序。
+ *
+ * @author 彭鸿伟
+ * @version 0.2.0-SNAPSHOT
+ */
+final class CommandWordsTest {
+
+    /** 用于测试的命令注册表. */
+    private final CommandWords commands = new CommandWords();
+
+    /**
+     * 验证已注册的命令词能够获取对应的命令处理器.
+     */
+    @Test
+    void testRegisteredCommandHandlers() {
+        Assertions.assertTrue(commands.isCommand("go"));
+        Assertions.assertTrue(commands.isCommand("quit"));
+        Assertions.assertTrue(commands.isCommand("help"));
+
+        Assertions.assertInstanceOf(
+                GoHandler.class, commands.getHandler("go"));
+        Assertions.assertInstanceOf(
+                QuitHandler.class, commands.getHandler("quit"));
+        Assertions.assertInstanceOf(
+                HelpHandler.class, commands.getHandler("help"));
+    }
+
+    /**
+     * 验证未注册的命令词及空命令词无法获取处理器.
+     */
+    @Test
+    void testUnknownCommand() {
+        Assertions.assertFalse(commands.isCommand("unknown"));
+        Assertions.assertNull(commands.getHandler("unknown"));
+
+        Assertions.assertFalse(commands.isCommand(null));
+        Assertions.assertNull(commands.getHandler(null));
+    }
+
+    /**
+     * 验证命令列表的展示顺序与命令注册顺序一致.
+     */
+    @Test
+    void testCommandListOrder() {
+        String[] expected = {"go", "quit", "help"};
+
+        String[] actual = commands.getCommandList()
+                .strip().split("\\s+");
+
+        Assertions.assertArrayEquals(expected, actual);
+    }
+}
