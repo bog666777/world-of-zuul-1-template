@@ -596,7 +596,7 @@ if (commandWord.equals("help")) {
 
 ### 6. 重构方案的实现
 
-#### （1）引入命令模式
+#### （1）命令模式的实现
 
 新增 `CommandHandler` 接口，统一定义命令处理类的执行方法。
 
@@ -645,7 +645,7 @@ final class GoHandler implements CommandHandler {
 - 降低 `Game` 类的代码复杂度。
 - 便于独立维护及测试各个命令。
 
-#### （2）建立统一的命令注册表
+#### （2）统一命令注册表的实现
 
 移除 `CommandWords` 类中原有的静态命令词数组，建立命令词与命令处理对象之间的映射关系。
 
