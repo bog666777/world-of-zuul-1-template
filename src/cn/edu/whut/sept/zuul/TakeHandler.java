@@ -28,13 +28,24 @@ final class TakeHandler implements CommandHandler {
 
         Player player = game.getPlayer();
         String name = command.getSecondWord();
-        String message = switch (player.takeItem(name)) {
-            case TAKEN -> "You take the " + name + ".";
-            case NOT_FOUND -> "There is no " + name + " here.";
-            case TOO_HEAVY -> "The " + name + " is too heavy. "
-                    + "Your carrying limit is "
-                    + player.getMaxWeightInGrams() + " g.";
-        };
+        Player.TakeResult result = player.takeItem(name);
+        String message;
+        switch (result) {
+            case TAKEN:
+                message = "You take the " + name + ".";
+                break;
+            case NOT_FOUND:
+                message = "There is no " + name + " here.";
+                break;
+            case TOO_HEAVY:
+                message = "The " + name + " is too heavy. "
+                        + "Your carrying limit is "
+                        + player.getMaxWeightInGrams() + " g.";
+                break;
+            default:
+                throw new IllegalStateException(
+                        "Unexpected take result: " + result);
+        }
         game.printLine(message);
         return false;
     }
