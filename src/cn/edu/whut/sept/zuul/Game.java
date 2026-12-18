@@ -14,7 +14,7 @@ import java.util.Scanner;
  * 游戏通过共享的注册表完成命令识别与分派，并使用指定的输出流显示信息。
  *
  * <p>地图由相互连接的 {@link Room} 对象组成。
- * {@link Player} 保存玩家姓名及当前位置，并根据房间的出口处理移动请求。
+ * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
@@ -30,7 +30,7 @@ public class Game {
     /** 用于显示游戏信息、输入提示及命令执行结果的输出流. */
     private final PrintStream output;
 
-    /** 本局游戏的玩家，负责记录当前位置并执行移动操作. */
+    /** 本局游戏的玩家，负责移动以及在房间和背包之间转移物品. */
     private final Player player;
 
     /**
@@ -154,6 +154,15 @@ public class Game {
         }
 
         return handler.execute(command, this);
+    }
+
+    /**
+     * 获取本局游戏的玩家，供命令处理器请求拾取或丢弃物品.
+     *
+     * @return 当前游戏的玩家
+     */
+    Player getPlayer() {
+        return player;
     }
 
     /**

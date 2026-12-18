@@ -24,6 +24,8 @@ public class CommandWords {
         register("quit", new QuitHandler());
         register("help", new HelpHandler());
         register("look", new LookHandler());
+        register("take", new TakeHandler());
+        register("drop", new DropHandler());
     }
 
     /**

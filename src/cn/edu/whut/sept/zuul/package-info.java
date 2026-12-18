@@ -13,13 +13,15 @@
  * {@link GoHandler} 处理移动请求，{@link QuitHandler} 判断是否退出游戏，
  * {@link HelpHandler} 显示游戏提示及可用命令，
  * {@link LookHandler} 显示当前位置、出口以及房间内的全部物品。
+ * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件及全部物品的丢弃。
  *
  * <p>各命令处理器通过游戏提供的输出方法反馈执行结果。
  * 输入来源与输出目标由调用方指定，便于在测试时提供模拟输入并获取程序输出。
  *
  * <p>每个 {@link Room} 表示校园中的一个地点，保存地点描述、出口及物品。
  * 每件 {@link Item} 都记录名称、描述和以克为单位的重量。
- * {@link Player} 保存玩家姓名及当前房间，只有指定方向存在出口时才更新位置。
+ * {@link Player} 保存玩家姓名、当前房间及随身物品。
+ * 玩家沿出口移动，拾取物品时先检查负重，丢弃的物品留在当前房间。
  *
  * @author 彭鸿伟
  * @version 0.2.0-SNAPSHOT

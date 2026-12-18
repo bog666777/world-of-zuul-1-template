@@ -56,6 +56,31 @@ public class Room {
     }
 
     /**
+     * 按放入顺序查找第一件同名物品，供玩家在拾取前检查负重.
+     *
+     * @param itemName 要查找的物品名称，区分大小写
+     * @return 第一件匹配的物品，未找到时返回 {@code null}
+     */
+    Item findItem(final String itemName) {
+        for (Item item : items) {
+            if (item.getName().equals(itemName)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 从房间移除玩家已检查过的物品，保留其他同名物品.
+     *
+     * @param item 需要移除的物品
+     * @return 移除成功时返回 {@code true}，物品不在房间时返回 {@code false}
+     */
+    boolean removeItem(final Item item) {
+        return items.remove(item);
+    }
+
+    /**
      * 为当前房间设置一个通往相邻房间的出口.
      *
      * <p>同一方向只能对应一个目标房间。再次设置相同方向时，
