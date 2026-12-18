@@ -33,6 +33,7 @@ final class CommandWordsTest {
         Assertions.assertTrue(commands.isCommand("look"));
         Assertions.assertTrue(commands.isCommand("take"));
         Assertions.assertTrue(commands.isCommand("drop"));
+        Assertions.assertTrue(commands.isCommand("items"));
 
         Assertions.assertInstanceOf(
                 GoHandler.class, commands.getHandler("go"));
@@ -46,6 +47,8 @@ final class CommandWordsTest {
                 TakeHandler.class, commands.getHandler("take"));
         Assertions.assertInstanceOf(
                 DropHandler.class, commands.getHandler("drop"));
+        Assertions.assertInstanceOf(
+                ItemsHandler.class, commands.getHandler("items"));
     }
 
     /**
@@ -65,7 +68,9 @@ final class CommandWordsTest {
      */
     @Test
     void testCommandListOrder() {
-        String[] expected = {"go", "quit", "help", "look", "take", "drop"};
+        String[] expected = {
+            "go", "quit", "help", "look", "take", "drop", "items"
+        };
 
         String[] actual = commands.getCommandList()
                 .strip().split("\\s+");

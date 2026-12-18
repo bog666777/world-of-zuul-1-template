@@ -56,6 +56,17 @@ public class Room {
     }
 
     /**
+     * 计算当前房间内所有物品的总重量.
+     *
+     * <p>房间没有负重上限，使用 {@code long} 累加，避免总重量超过 {@code int} 的范围时溢出。
+     *
+     * @return 以克为单位的物品总重量，房间内没有物品时返回零
+     */
+    public long getTotalItemWeightInGrams() {
+        return items.stream().mapToLong(Item::getWeightInGrams).sum();
+    }
+
+    /**
      * 按放入顺序查找第一件同名物品，供玩家在拾取前检查负重.
      *
      * @param itemName 要查找的物品名称，区分大小写
