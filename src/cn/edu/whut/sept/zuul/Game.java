@@ -1,7 +1,9 @@
 package cn.edu.whut.sept.zuul;
 
 import java.io.PrintStream;
+import java.util.List;
 import java.util.Scanner;
+import java.util.random.RandomGenerator;
 
 /**
  * 创建校园地图和玩家，控制一次 World of Zuul 游戏的运行.
@@ -18,7 +20,7 @@ import java.util.Scanner;
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.4.0-SNAPSHOT
  */
 public class Game {
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
@@ -47,11 +49,24 @@ public class Game {
     public Game(final CommandWords registry,
                 final Scanner input,
                 final PrintStream out) {
+        this(registry, input, out, RandomGenerator.getDefault());
+    }
+
+    /**
+     * 使用指定的随机数生成器创建游戏，便于在测试中复现饼干的位置.
+     *
+     * @param registry 保存命令词及对应处理器的注册表
+     * @param input 用于读取玩家命令的输入读取器
+     * @param out 用于显示游戏信息及操作结果的输出流
+     * @param random 初始化地图时选择魔法饼干所在房间的随机数生成器
+     */
+    Game(final CommandWords registry, final Scanner input,
+         final PrintStream out, final RandomGenerator random) {
         commands = registry;
         parser = new Parser(commands, input);
         output = out;
 
-        player = new Player("Player", createRooms());
+        player = new Player("Player", createRooms(random));
     }
 
     /**
@@ -59,10 +74,12 @@ public class Game {
      *
      * <p>正门外分别通向讲堂、计算机实验室和酒吧。
      * 计算机管理办公室通过实验室与其他地点相连。
+     * 每局游戏仅在正门以外的四个房间中随机选择一个放置魔法饼干。
      *
+     * @param random 用于选择房间的随机数生成器
      * @return 表示大学正门外的起始房间
      */
-    private Room createRooms() {
+    private Room createRooms(final RandomGenerator random) {
         // 先创建所有地点，使同一地点的各条路径都指向同一个房间对象。
         Room outside = new Room("outside the main entrance of the university");
         Room theater = new Room("in a lecture theater");
@@ -94,6 +111,10 @@ public class Game {
         outside.addItem(key);
         theater.addItem(book);
         lab.addItem(report);
+
+        List<Room> candidates = List.of(theater, pub, lab, office);
+        Room cookieRoom = candidates.get(random.nextInt(candidates.size()));
+        cookieRoom.addItem(Item.createMagicCookie());
 
         return outside;
     }
@@ -157,7 +178,7 @@ public class Game {
     }
 
     /**
-     * 获取本局游戏的玩家，供命令处理器请求拾取或丢弃物品.
+     * 获取本局游戏的玩家，供命令处理器查询背包或操作随身物品.
      *
      * @return 当前游戏的玩家
      */

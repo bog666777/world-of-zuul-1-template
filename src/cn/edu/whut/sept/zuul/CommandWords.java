@@ -10,7 +10,7 @@ import java.util.Map;
  * 取得对应的 {@link CommandHandler}。新增命令时，在构造方法中注册其处理器即可。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.4.0-SNAPSHOT
  */
 public class CommandWords {
     /** 按注册顺序保存命令词及其对应的处理器. */
@@ -27,6 +27,7 @@ public class CommandWords {
         register("take", new TakeHandler());
         register("drop", new DropHandler());
         register("items", new ItemsHandler());
+        register("eat", new EatHandler());
     }
 
     /**

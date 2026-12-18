@@ -12,7 +12,7 @@ import java.util.Objects;
  * 背包按拾取顺序保存物品，只限制总重量，不限制件数。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.4.0-SNAPSHOT
  */
 public final class Player {
 
@@ -25,6 +25,19 @@ public final class Player {
         /** 拾取后会超过玩家的负重上限. */
         TOO_HEAVY
     }
+
+    /** 尝试食用魔法饼干的结果. */
+    public enum EatResult {
+        /** 已食用一块饼干并提高负重上限. */
+        EATEN,
+        /** 背包中没有魔法饼干. */
+        NOT_CARRIED,
+        /** 无法再提高负重上限，保留背包中的饼干. */
+        LIMIT_REACHED
+    }
+
+    /** 食用一块魔法饼干可增加的负重，单位为克. */
+    private static final int COOKIE_BONUS = 300;
 
     /** 默认负重上限，单位为克. */
     private static final int DEFAULT_MAX_WEIGHT = 700;
@@ -39,7 +52,7 @@ public final class Player {
     private final List<Item> inventory = new ArrayList<>();
 
     /** 玩家可以携带的最大总重量，单位为克. */
-    private final int maxWeightInGrams;
+    private int maxWeightInGrams;
 
     /**
      * 使用默认负重上限创建一名玩家并设置起始位置.
@@ -164,6 +177,29 @@ public final class Player {
         }
         inventory.add(item);
         return TakeResult.TAKEN;
+    }
+
+    /**
+     * 食用背包中最早拾取的一块魔法饼干，提高本局游戏的负重上限.
+     *
+     * <p>食用成功后移除该饼干，其他物品的顺序不变。
+     * 若背包中没有魔法饼干或提高上限会导致整数溢出，则保留原有状态。
+     *
+     * @return 本次食用的结果
+     */
+    public EatResult eatCookie() {
+        Iterator<Item> iterator = inventory.iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next().isMagicCookie()) {
+                if (maxWeightInGrams > Integer.MAX_VALUE - COOKIE_BONUS) {
+                    return EatResult.LIMIT_REACHED;
+                }
+                iterator.remove();
+                maxWeightInGrams += COOKIE_BONUS;
+                return EatResult.EATEN;
+            }
+        }
+        return EatResult.NOT_CARRIED;
     }
 
     /**

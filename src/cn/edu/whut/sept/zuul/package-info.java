@@ -15,6 +15,7 @@
  * {@link LookHandler} 显示当前位置、出口以及房间内的全部物品。
  * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件及全部物品的丢弃。
  * {@link ItemsHandler} 分别列出房间和背包中的物品及总重量，并显示玩家的负重上限。
+ * {@link EatHandler} 处理食用魔法饼干的请求，显示食用结果。
  *
  * <p>各命令处理器通过游戏提供的输出方法反馈执行结果。
  * 输入来源与输出目标由调用方指定，便于在测试时提供模拟输入并获取程序输出。
@@ -23,8 +24,10 @@
  * 每件 {@link Item} 都记录名称、描述和以克为单位的重量。
  * {@link Player} 保存玩家姓名、当前房间及随身物品。
  * 玩家沿出口移动，拾取物品时先检查负重，丢弃的物品留在当前房间。
+ * 每局游戏在正门以外的四个房间中随机放置一块魔法饼干。
+ * 玩家使用 {@code take cookie} 拾取饼干后，可用 {@code eat cookie} 提高负重上限。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.4.0-SNAPSHOT
  */
 package cn.edu.whut.sept.zuul;
