@@ -51,7 +51,7 @@ final class CommandWordsTest {
      */
     @Test
     void testCommandListOrder() {
-        String[] expected = {"go", "quit", "help"};
+        String[] expected = {"go", "quit", "help", "look"};
 
         String[] actual = commands.getCommandList()
                 .strip().split("\\s+");
