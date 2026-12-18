@@ -54,7 +54,7 @@ public class Game {
     }
 
     /**
-     * 创建校园中的五个地点，设置各房间的出口，并将起点设在大学正门外.
+     * 创建校园中的五个地点，设置出口和初始物品，并将起点设在大学正门外.
      *
      * <p>正门外分别通向讲堂、计算机实验室和酒吧。
      * 计算机管理办公室通过实验室与其他地点相连。
@@ -80,6 +80,17 @@ public class Game {
         lab.setExit("east", office);
 
         office.setExit("west", lab);
+
+        // 地图初始化时只放置一次，玩家再次进入房间时保留原有物品。
+        final Item map = new Item("map", "A folded campus map.", 20);
+        final Item key = new Item("key", "A small brass key.", 35);
+        final Item book = new Item("book", "A programming textbook.", 650);
+        final Item report = new Item("report", "A printed lab report.", 80);
+
+        outside.addItem(map);
+        outside.addItem(key);
+        theater.addItem(book);
+        lab.addItem(report);
 
         currentRoom = outside;
     }
@@ -140,6 +151,15 @@ public class Game {
         }
 
         return handler.execute(command, this);
+    }
+
+    /**
+     * 获取玩家当前所在的房间，供命令处理器查看位置及物品.
+     *
+     * @return 玩家当前所在的房间
+     */
+    Room getCurrentRoom() {
+        return currentRoom;
     }
 
     /**

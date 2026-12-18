@@ -1,10 +1,13 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * 表示游戏地图中的一个地点，保存房间描述和通往相邻房间的出口.
+ * 表示游戏地图中的一个地点，保存房间描述、出口及房间内的物品.
  *
  * <p>每个出口将一个方向映射到一个房间。连接是单向的，若需要原路返回，
  * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Game} 维护。
@@ -19,14 +22,37 @@ public class Room {
     /** 以方向为键、相邻房间为值的出口映射. */
     private final Map<String, Room> exits;
 
+    /** 按放入顺序保存房间内的物品，物品数量不设固定上限. */
+    private final List<Item> items;
+
     /**
-     * 创建一个尚未设置出口的房间.
+     * 创建一个尚未设置出口且没有物品的房间.
      *
      * @param roomDescription 房间的位置描述，例如 {@code in a lecture theater}
      */
     public Room(final String roomDescription) {
         this.description = roomDescription;
         exits = new HashMap<>();
+        items = new ArrayList<>();
+    }
+
+    /**
+     * 将一件物品放入房间，保留已放入的同名物品.
+     *
+     * @param item 需要放入房间的物品
+     * @throws NullPointerException 如果物品为 {@code null}
+     */
+    public void addItem(final Item item) {
+        items.add(Objects.requireNonNull(item, "item"));
+    }
+
+    /**
+     * 按放入顺序获取房间内的全部物品.
+     *
+     * @return 当前物品列表的只读副本，房间内没有物品时返回空列表
+     */
+    public List<Item> getItems() {
+        return List.copyOf(items);
     }
 
     /**

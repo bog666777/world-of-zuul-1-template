@@ -23,6 +23,7 @@ public class CommandWords {
         register("go", new GoHandler());
         register("quit", new QuitHandler());
         register("help", new HelpHandler());
+        register("look", new LookHandler());
     }
 
     /**

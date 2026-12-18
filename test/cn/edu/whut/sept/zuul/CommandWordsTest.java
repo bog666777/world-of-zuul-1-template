@@ -15,7 +15,12 @@ import org.junit.jupiter.api.Test;
 final class CommandWordsTest {
 
     /** 用于测试的命令注册表. */
-    private final CommandWords commands = new CommandWords();
+    private final CommandWords commands;
+
+    /** 为每个用例创建独立的命令注册表. */
+    CommandWordsTest() {
+        commands = new CommandWords();
+    }
 
     /**
      * 验证已注册的命令词能够获取对应的命令处理器.
@@ -25,6 +30,7 @@ final class CommandWordsTest {
         Assertions.assertTrue(commands.isCommand("go"));
         Assertions.assertTrue(commands.isCommand("quit"));
         Assertions.assertTrue(commands.isCommand("help"));
+        Assertions.assertTrue(commands.isCommand("look"));
 
         Assertions.assertInstanceOf(
                 GoHandler.class, commands.getHandler("go"));
@@ -32,6 +38,8 @@ final class CommandWordsTest {
                 QuitHandler.class, commands.getHandler("quit"));
         Assertions.assertInstanceOf(
                 HelpHandler.class, commands.getHandler("help"));
+        Assertions.assertInstanceOf(
+                LookHandler.class, commands.getHandler("look"));
     }
 
     /**
@@ -51,7 +59,7 @@ final class CommandWordsTest {
      */
     @Test
     void testCommandListOrder() {
-        String[] expected = {"go", "quit", "help"};
+        String[] expected = {"go", "quit", "help", "look"};
 
         String[] actual = commands.getCommandList()
                 .strip().split("\\s+");
