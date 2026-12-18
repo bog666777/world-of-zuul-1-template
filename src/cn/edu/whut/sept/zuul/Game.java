@@ -4,7 +4,7 @@ import java.io.PrintStream;
 import java.util.Scanner;
 
 /**
- * 控制一次 World of Zuul 游戏的运行，维护地图中的当前位置.
+ * 创建校园地图和玩家，控制一次 World of Zuul 游戏的运行.
  *
  * <p>{@link Main} 创建游戏对象后调用 {@link #play()}。
  * 每轮循环从 {@link Parser} 取得一个 {@link Command}，
@@ -14,7 +14,7 @@ import java.util.Scanner;
  * 游戏通过共享的注册表完成命令识别与分派，并使用指定的输出流显示信息。
  *
  * <p>地图由相互连接的 {@link Room} 对象组成。
- * 移动成功时只需更新当前房间的引用，无需重新创建房间。
+ * {@link Player} 保存玩家姓名及当前位置，并根据房间的出口处理移动请求。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
@@ -30,14 +30,15 @@ public class Game {
     /** 用于显示游戏信息、输入提示及命令执行结果的输出流. */
     private final PrintStream output;
 
-    /** 玩家当前所在的房间，也是下一次查询出口的起点. */
-    private Room currentRoom;
+    /** 本局游戏的玩家，负责记录当前位置并执行移动操作. */
+    private final Player player;
 
     /**
      * 使用指定的命令注册表、输入读取器和输出流创建游戏.
      *
      * <p>解析器与游戏共享同一个命令注册表，确保命令识别与分派保持一致。
      * 输入读取器和输出流由调用方提供，并由调用方管理其生命周期。
+     * 玩家使用默认姓名 {@code Player}，从大学正门外出发。
      *
      * @param registry 保存命令词及对应处理器的注册表
      * @param input 用于读取玩家命令的输入读取器
@@ -50,16 +51,18 @@ public class Game {
         parser = new Parser(commands, input);
         output = out;
 
-        createRooms();
+        player = new Player("Player", createRooms());
     }
 
     /**
-     * 创建校园中的五个地点，设置出口和初始物品，并将起点设在大学正门外.
+     * 创建校园中的五个地点，设置出口和初始物品，并返回起始房间.
      *
      * <p>正门外分别通向讲堂、计算机实验室和酒吧。
      * 计算机管理办公室通过实验室与其他地点相连。
+     *
+     * @return 表示大学正门外的起始房间
      */
-    private void createRooms() {
+    private Room createRooms() {
         // 先创建所有地点，使同一地点的各条路径都指向同一个房间对象。
         Room outside = new Room("outside the main entrance of the university");
         Room theater = new Room("in a lecture theater");
@@ -92,7 +95,7 @@ public class Game {
         theater.addItem(book);
         lab.addItem(report);
 
-        currentRoom = outside;
+        return outside;
     }
 
     /**
@@ -131,7 +134,7 @@ public class Game {
                 "World of Zuul is a new, incredibly boring adventure game.");
         output.println("Type 'help' if you need help.");
         output.println();
-        output.println(currentRoom.getLongDescription());
+        output.println(getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -159,21 +162,17 @@ public class Game {
      * @return 玩家当前所在的房间
      */
     Room getCurrentRoom() {
-        return currentRoom;
+        return player.getCurrentRoom();
     }
 
     /**
-     * 沿指定方向尝试进入相邻房间，仅在出口存在时更新玩家位置.
+     * 将移动请求交给 {@link Player#tryMove(String)}，供命令处理器获取结果.
      *
      * @param direction 玩家指定的移动方向
      * @return 移动后所在的房间，指定方向没有出口时返回 {@code null}
      */
     Room tryMove(final String direction) {
-        Room nextRoom = currentRoom.getExit(direction);
-        if (nextRoom != null) {
-            currentRoom = nextRoom;
-        }
-        return nextRoom;
+        return player.tryMove(direction);
     }
 
     /**
