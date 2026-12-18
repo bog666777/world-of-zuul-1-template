@@ -1,0 +1,234 @@
+package cn.edu.whut.sept.zuul;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 验证 {@link Player} 的初始状态、背包负重、物品转移及食用魔法饼干的效果.
+ *
+ * <p>各用例使用独立的房间和玩家，直接检查操作前后的物品及重量。
+ *
+ * @author 彭鸿伟
+ * @version 0.4.0-SNAPSHOT
+ */
+final class PlayerTest {
+
+    /** 默认负重上限的预期值，单位为克. */
+    private static final int DEFAULT_LIMIT = 700;
+
+    /** 玩家食用一块魔法饼干后应达到的负重上限，单位为克. */
+    private static final int INCREASED_LIMIT = 1000;
+
+    /** 玩家最初所在的空房间. */
+    private final Room room;
+
+    /** 使用默认负重上限的测试玩家. */
+    private final Player player;
+
+    /** 当前用例使用的魔法饼干. */
+    private final Item cookie = Item.createMagicCookie();
+
+    /** 为当前用例创建空房间和从该房间出发的玩家. */
+    PlayerTest() {
+        room = new Room("in a study");
+        player = new Player(" Alex ", room);
+    }
+
+    /** 验证姓名去除首尾空白，并检查初始位置、背包和默认负重上限. */
+    @Test
+    void testInitialState() {
+        Assertions.assertEquals("Alex", player.getName());
+        Assertions.assertSame(room, player.getCurrentRoom());
+        Assertions.assertTrue(player.getItems().isEmpty());
+        Assertions.assertEquals(0, player.getCarriedWeightInGrams());
+        Assertions.assertEquals(DEFAULT_LIMIT, player.getMaxWeightInGrams());
+    }
+
+    /** 验证玩家姓名、起始房间及负重上限的参数约束. */
+    @Test
+    void testInvalidPlayerDetails() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new Player("  ", room));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> new Player("Alex", null));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new Player("Alex", room, -1));
+    }
+
+    /** 验证总重量恰好达到上限时允许拾取，满载后仍能携带零重量物品. */
+    @Test
+    void testExactLimitAndWeightlessItem() {
+        final Item book = new Item("book", "A textbook.", 650);
+        final Item pen = new Item("pen", "A metal pen.", 50);
+        final Item note = new Item("note", "A note.", 0);
+        for (Item item : List.of(book, pen, note)) {
+            room.addItem(item);
+            Assertions.assertEquals(Player.TakeResult.TAKEN,
+                    player.takeItem(item.getName()));
+        }
+
+        Assertions.assertTrue(room.getItems().isEmpty());
+        Assertions.assertEquals(List.of(book, pen, note), player.getItems());
+        Assertions.assertEquals(DEFAULT_LIMIT,
+                player.getCarriedWeightInGrams());
+    }
+
+    /** 验证超重一克时拒绝拾取，保留背包及房间中物品的原有顺序. */
+    @Test
+    void testOverweightKeepsBothLists() {
+        final Item bag = new Item("bag", "A bag.", 650);
+        final Item box = new Item("box", "A small box.", 51);
+        final Item key = new Item("key", "A key.", 10);
+        room.addItem(bag);
+        room.addItem(box);
+        room.addItem(key);
+        player.takeItem("bag");
+
+        Assertions.assertEquals(Player.TakeResult.TOO_HEAVY,
+                player.takeItem("box"));
+        Assertions.assertEquals(List.of(bag), player.getItems());
+        Assertions.assertEquals(List.of(box, key), room.getItems());
+        Assertions.assertEquals(bag.getWeightInGrams(),
+                player.getCarriedWeightInGrams());
+        Assertions.assertEquals(
+                box.getWeightInGrams() + key.getWeightInGrams(),
+                room.getTotalItemWeightInGrams());
+    }
+
+    /** 验证拾取及丢弃同名物品时，优先转移最早放入的那一件. */
+    @Test
+    void testSameNameTransferOrder() {
+        final Item first = new Item("key", "A brass key.", 10);
+        final Item second = new Item("key", "A steel key.", 20);
+        room.addItem(first);
+        room.addItem(second);
+
+        player.takeItem("key");
+        Assertions.assertEquals(List.of(first), player.getItems());
+        Assertions.assertEquals(List.of(second), room.getItems());
+        player.takeItem("key");
+        Assertions.assertTrue(player.dropItem("key"));
+        Assertions.assertEquals(List.of(second), player.getItems());
+        Assertions.assertEquals(List.of(first), room.getItems());
+    }
+
+    /** 验证玩家移动后能将背包中的全部物品按拾取顺序放入新房间. */
+    @Test
+    void testDropAllAfterMoving() {
+        Room lab = new Room("in a lab");
+        room.setExit("east", lab);
+        final Item map = new Item("map", "A map.", 20);
+        final Item key = new Item("key", "A key.", 35);
+        final Item book = new Item("book", "A book.", 650);
+        room.addItem(map);
+        room.addItem(key);
+        lab.addItem(book);
+        player.takeItem("key");
+        player.takeItem("map");
+
+        Assertions.assertSame(lab, player.tryMove("east"));
+        Assertions.assertEquals(2, player.dropAllItems());
+        Assertions.assertEquals(List.of(book, key, map), lab.getItems());
+        Assertions.assertTrue(room.getItems().isEmpty());
+        Assertions.assertTrue(player.getItems().isEmpty());
+        Assertions.assertEquals(0, player.getCarriedWeightInGrams());
+        Assertions.assertEquals(0, player.dropAllItems());
+    }
+
+    /** 验证背包查询结果只读，且后续操作不会改变先前的快照. */
+    @Test
+    void testReadOnlyInventorySnapshot() {
+        final Item map = new Item("map", "A map.", 20);
+        room.addItem(map);
+        player.takeItem("map");
+        List<Item> snapshot = player.getItems();
+
+        Assertions.assertThrows(UnsupportedOperationException.class,
+                snapshot::clear);
+        player.dropItem("map");
+        Assertions.assertEquals(List.of(map), snapshot);
+        Assertions.assertTrue(player.getItems().isEmpty());
+    }
+
+    /** 验证满载时食用饼干能减轻当前负重，并使原本超重的物品可以拾取. */
+    @Test
+    void testEatingIncreasesCapacity() {
+        final Item book = new Item("book", "A textbook.", 650);
+        final Item report = new Item("report", "A report.", 80);
+        room.addItem(book);
+        room.addItem(cookie);
+        room.addItem(report);
+        player.takeItem("book");
+        player.takeItem("cookie");
+        Assertions.assertEquals(player.getMaxWeightInGrams(),
+                player.getCarriedWeightInGrams());
+        Assertions.assertEquals(Player.TakeResult.TOO_HEAVY,
+                player.takeItem("report"));
+
+        Assertions.assertEquals(Player.EatResult.EATEN, player.eatCookie());
+        Assertions.assertEquals(INCREASED_LIMIT,
+                player.getMaxWeightInGrams());
+        Assertions.assertEquals(book.getWeightInGrams(),
+                player.getCarriedWeightInGrams());
+        Assertions.assertEquals(List.of(book), player.getItems());
+        Assertions.assertEquals(Player.TakeResult.TAKEN,
+                player.takeItem("report"));
+        Assertions.assertEquals(
+                book.getWeightInGrams() + report.getWeightInGrams(),
+                player.getCarriedWeightInGrams());
+    }
+
+    /** 验证同名普通物品没有魔法效果，食用时只移除真正的魔法饼干. */
+    @Test
+    void testOrdinaryItemNamedCookie() {
+        final Item toy = new Item("cookie", "A wooden toy.", 10);
+        int limit = player.getMaxWeightInGrams();
+        room.addItem(toy);
+        room.addItem(cookie);
+        player.takeItem("cookie");
+        Assertions.assertEquals(Player.EatResult.NOT_CARRIED,
+                player.eatCookie());
+        Assertions.assertEquals(limit, player.getMaxWeightInGrams());
+
+        player.takeItem("cookie");
+        Assertions.assertEquals(Player.EatResult.EATEN, player.eatCookie());
+        Assertions.assertEquals(List.of(toy), player.getItems());
+        Assertions.assertEquals(toy.getWeightInGrams(),
+                player.getCarriedWeightInGrams());
+    }
+
+    /** 验证丢弃后需重新拾取才能食用，同一块饼干只生效一次. */
+    @Test
+    void testDropAndEatOnce() {
+        room.addItem(cookie);
+        player.takeItem("cookie");
+        Assertions.assertTrue(player.dropItem("cookie"));
+        Assertions.assertEquals(Player.EatResult.NOT_CARRIED,
+                player.eatCookie());
+        Assertions.assertEquals(List.of(cookie), room.getItems());
+
+        player.takeItem("cookie");
+        Assertions.assertEquals(Player.EatResult.EATEN, player.eatCookie());
+        Assertions.assertEquals(Player.EatResult.NOT_CARRIED,
+                player.eatCookie());
+        Assertions.assertEquals(INCREASED_LIMIT,
+                player.getMaxWeightInGrams());
+        Assertions.assertTrue(player.getItems().isEmpty());
+    }
+
+    /** 验证提高上限会导致整数溢出时保留饼干及原负重上限. */
+    @Test
+    void testLimitOverflowKeepsCookie() {
+        Player carrier = new Player("Sam", room, Integer.MAX_VALUE);
+        room.addItem(cookie);
+        carrier.takeItem("cookie");
+
+        Assertions.assertEquals(Player.EatResult.LIMIT_REACHED,
+                carrier.eatCookie());
+        Assertions.assertEquals(Integer.MAX_VALUE,
+                carrier.getMaxWeightInGrams());
+        Assertions.assertEquals(List.of(cookie), carrier.getItems());
+    }
+}
