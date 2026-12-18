@@ -5,6 +5,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.Scanner;
 
 import org.junit.jupiter.api.AfterEach;
@@ -12,15 +13,24 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 对移动、帮助及退出命令处理器进行单元测试.
+ * 对移动、帮助、退出及背包相关的命令处理器进行单元测试.
  *
  * <p>通过模拟房间移动结果及记录命令执行过程中的输出，
  * 分别验证各命令处理器的参数检查、执行结果及返回值。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.4.0-SNAPSHOT
  */
 final class CommandHandlerTest {
+
+    /** 当前用例指定的玩家负重上限，单位为克. */
+    private static final int LIMIT = 100;
+
+    /** 每个用例使用的测试房间. */
+    private final Room room = new Room("in a store");
+
+    /** 使用自定义负重上限，检查命令是否读取实际的玩家状态. */
+    private final Player testPlayer = new Player("Alex", room, LIMIT);
 
     /** 测试使用的命令注册表. */
     private final CommandWords commands = new CommandWords();
@@ -42,23 +52,45 @@ final class CommandHandlerTest {
     /** 测试用例预先设置的目标房间. */
     private Room destination;
 
-    /**
-     * 模拟房间移动过程，避免命令处理器测试依赖实际地图结构.
-     */
-    private final Game game = new Game(commands, input, output) {
+    /** 供命令处理器查询玩家、模拟移动及输出信息的游戏实例. */
+    private final Game game;
 
-        /**
-         * 记录请求的移动方向并返回预先设置的目标房间.
-         *
-         * @param direction 请求的移动方向
-         * @return 目标房间，移动失败时返回 {@code null}
-         */
-        @Override
-        Room tryMove(final String direction) {
-            directions.add(direction);
-            return destination;
-        }
-    };
+    /** 使用独立的测试玩家和模拟的移动结果，避免依赖实际地图. */
+    CommandHandlerTest() {
+        game = new Game(commands, input, output, new Random(0)) {
+            /**
+             * 提供用例设置的玩家.
+             *
+             * @return 测试玩家
+             */
+            @Override
+            Player getPlayer() {
+                return testPlayer;
+            }
+
+            /**
+             * 提供测试玩家当前所在的房间.
+             *
+             * @return 用于核对物品清单的房间
+             */
+            @Override
+            Room getCurrentRoom() {
+                return testPlayer.getCurrentRoom();
+            }
+
+            /**
+             * 记录请求的移动方向并返回预先设置的目标房间.
+             *
+             * @param direction 请求的移动方向
+             * @return 目标房间，移动失败时返回 {@code null}
+             */
+            @Override
+            Room tryMove(final String direction) {
+                directions.add(direction);
+                return destination;
+            }
+        };
+    }
 
     /**
      * 获取命令执行过程中产生的输出信息.
@@ -68,6 +100,25 @@ final class CommandHandlerTest {
     private String getOutput() {
         return buffer.toString(StandardCharsets.UTF_8)
                 .replace("\r\n", "\n").strip();
+    }
+
+    /**
+     * 执行一条命令，核对输出并验证游戏仍可继续.
+     *
+     * @param word 已注册的命令词
+     * @param argument 参数，省略参数时为 {@code null}
+     * @param lines 期望输出的各行文本
+     */
+    private void assertReply(final String word, final String argument,
+                             final String... lines) {
+        buffer.reset();
+        Command command = new Command(word, argument);
+        CommandHandler handler = commands.getHandler(word);
+        Assertions.assertNotNull(handler);
+        Assertions.assertFalse(handler.execute(command, game));
+        String actual = buffer.toString(StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        Assertions.assertEquals(String.join("\n", lines) + "\n", actual);
     }
 
     /**
@@ -176,5 +227,128 @@ final class CommandHandlerTest {
 
         Assertions.assertFalse(finished);
         Assertions.assertEquals("Quit what?", getOutput());
+    }
+
+    /** 验证拾取及丢弃命令将同一件物品在房间和背包之间转移. */
+    @Test
+    void testTakeAndDrop() {
+        final Item key = new Item("key", "A key.", 10);
+        room.addItem(key);
+        assertReply("take", "key", "You take the key.");
+        Assertions.assertTrue(room.getItems().isEmpty());
+        Assertions.assertEquals(List.of(key), testPlayer.getItems());
+
+        assertReply("drop", "key", "You drop the key.");
+        Assertions.assertEquals(List.of(key), room.getItems());
+        Assertions.assertTrue(testPlayer.getItems().isEmpty());
+    }
+
+    /** 验证需要物品名称的命令缺少参数时提示正确用法. */
+    @Test
+    void testMissingArguments() {
+        assertReply("take", null, "Take what?");
+        assertReply("drop", null, "Drop what?");
+        assertReply("eat", null, "Eat what?");
+    }
+
+    /** 验证房间或背包中找不到指定物品时的提示. */
+    @Test
+    void testMissingItem() {
+        assertReply("take", "key", "There is no key here.");
+        assertReply("drop", "key", "You are not carrying the key.");
+    }
+
+    /** 验证超重提示使用当前负重上限，拾取失败时物品仍在房间内. */
+    @Test
+    void testTakeTooHeavy() {
+        final Item book = new Item("book", "A book.", LIMIT + 1);
+        room.addItem(book);
+        assertReply("take", "book", "The book is too heavy. "
+                + "Your carrying limit is 100 g.");
+        Assertions.assertEquals(List.of(book), room.getItems());
+        Assertions.assertTrue(testPlayer.getItems().isEmpty());
+    }
+
+    /** 验证全部丢弃成功后再次执行命令时提示背包为空. */
+    @Test
+    void testDropAll() {
+        final Item map = new Item("map", "A map.", 20);
+        final Item key = new Item("key", "A key.", 35);
+        room.addItem(map);
+        room.addItem(key);
+        testPlayer.takeItem("map");
+        testPlayer.takeItem("key");
+
+        assertReply("drop", "all", "You drop all your items.");
+        assertReply("drop", "all", "Your backpack is empty.");
+        Assertions.assertEquals(List.of(map, key), room.getItems());
+        Assertions.assertTrue(testPlayer.getItems().isEmpty());
+    }
+
+    /** 验证房间和背包均为空时仍显示总重量及负重上限. */
+    @Test
+    void testEmptyLists() {
+        assertReply("items", null,
+                "Room items:", "There are no items here.",
+                "Room total: 0 g", "Backpack items:",
+                "Your backpack is empty.",
+                "Backpack total: 0 g (limit: 100 g)");
+    }
+
+    /** 验证清单保留同名物品，分别按顺序列出物品并统计总重量. */
+    @Test
+    void testItemsOrderAndTotals() {
+        final Item key = new Item("key", "A key.", 10);
+        final Item map = new Item("map", "A map.", 20);
+        final Item red = new Item("pen", "A red pen.", 5);
+        final Item blue = new Item("pen", "A blue pen.", 7);
+        room.addItem(key);
+        room.addItem(map);
+        room.addItem(red);
+        room.addItem(blue);
+        testPlayer.takeItem("map");
+        testPlayer.takeItem("key");
+
+        assertReply("items", null,
+                "Room items:", "- pen (5 g)", "- pen (7 g)",
+                "Room total: 12 g", "Backpack items:",
+                "- map (20 g)", "- key (10 g)",
+                "Backpack total: 30 g (limit: 100 g)");
+        Assertions.assertEquals(List.of(red, blue), room.getItems());
+        Assertions.assertEquals(List.of(map, key), testPlayer.getItems());
+    }
+
+    /** 验证查看清单时拒绝多余参数. */
+    @Test
+    void testItemsWithArgument() {
+        assertReply("items", "all", "Type 'items' without an argument.");
+    }
+
+    /** 验证不能食用其他物品或尚未拾取的魔法饼干. */
+    @Test
+    void testInvalidFood() {
+        Item cookie = Item.createMagicCookie();
+        room.addItem(cookie);
+        assertReply("eat", "cookie", "You are not carrying a magic cookie.");
+        Assertions.assertEquals(List.of(cookie), room.getItems());
+        testPlayer.takeItem("cookie");
+        assertReply("eat", "map", "You can only eat a magic cookie.");
+        Assertions.assertEquals(List.of(cookie), testPlayer.getItems());
+        Assertions.assertEquals(LIMIT, testPlayer.getMaxWeightInGrams());
+    }
+
+    /** 验证成功食用后清单反映新的负重上限，且无法重复食用. */
+    @Test
+    void testEatCookieUpdatesLimit() {
+        room.addItem(Item.createMagicCookie());
+        testPlayer.takeItem("cookie");
+        assertReply("eat", "cookie", "You eat the magic cookie. "
+                + "Your carrying limit is now 400 g.");
+        assertReply("eat", "cookie", "You are not carrying a magic cookie.");
+        assertReply("items", null,
+                "Room items:", "There are no items here.",
+                "Room total: 0 g", "Backpack items:",
+                "Your backpack is empty.",
+                "Backpack total: 0 g (limit: 400 g)");
     }
 }

@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 验证 {@link Item} 的属性以及 {@link Room} 对物品的存储和查询.
+ * 验证 {@link Item} 的属性以及 {@link Room} 对物品的存储、查询及重量统计.
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.4.0-SNAPSHOT
  */
 final class RoomItemsTest {
 
@@ -88,5 +88,26 @@ final class RoomItemsTest {
         Assertions.assertThrows(NullPointerException.class,
                 () -> room.addItem(null));
         Assertions.assertTrue(room.getItems().isEmpty());
+    }
+
+    /** 验证房间总重量超出整数范围时能正确统计，玩家也不能超重拾取. */
+    @Test
+    void testLargeWeightsDoNotOverflow() {
+        Player carrier = new Player("Sam", room, Integer.MAX_VALUE);
+        final Item crate = new Item(
+                "crate", "A crate.", Integer.MAX_VALUE);
+        final Item pin = new Item("pin", "A pin.", 1);
+        room.addItem(crate);
+        room.addItem(pin);
+
+        Assertions.assertEquals((long) Integer.MAX_VALUE + 1,
+                room.getTotalItemWeightInGrams());
+        Assertions.assertEquals(Player.TakeResult.TAKEN,
+                carrier.takeItem("crate"));
+        Assertions.assertEquals(Player.TakeResult.TOO_HEAVY,
+                carrier.takeItem("pin"));
+        Assertions.assertEquals(List.of(pin), room.getItems());
+        Assertions.assertEquals(Integer.MAX_VALUE,
+                carrier.getCarriedWeightInGrams());
     }
 }

@@ -10,7 +10,7 @@ import java.util.Objects;
  * 表示游戏地图中的一个地点，保存房间描述、出口及房间内的物品.
  *
  * <p>每个出口将一个方向映射到一个房间。连接是单向的，若需要原路返回，
- * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Game} 维护。
+ * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Player} 维护。
  *
  * @author 彭鸿伟
  * @version 0.2.0-SNAPSHOT
@@ -53,6 +53,42 @@ public class Room {
      */
     public List<Item> getItems() {
         return List.copyOf(items);
+    }
+
+    /**
+     * 计算当前房间内所有物品的总重量.
+     *
+     * <p>房间没有负重上限，使用 {@code long} 累加，避免总重量超过 {@code int} 的范围时溢出。
+     *
+     * @return 以克为单位的物品总重量，房间内没有物品时返回零
+     */
+    public long getTotalItemWeightInGrams() {
+        return items.stream().mapToLong(Item::getWeightInGrams).sum();
+    }
+
+    /**
+     * 按放入顺序查找第一件同名物品，供玩家在拾取前检查负重.
+     *
+     * @param itemName 要查找的物品名称，区分大小写
+     * @return 第一件匹配的物品，未找到时返回 {@code null}
+     */
+    Item findItem(final String itemName) {
+        for (Item item : items) {
+            if (item.getName().equals(itemName)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 从房间移除玩家已检查过的物品，保留其他同名物品.
+     *
+     * @param item 需要移除的物品
+     * @return 移除成功时返回 {@code true}，物品不在房间时返回 {@code false}
+     */
+    boolean removeItem(final Item item) {
+        return items.remove(item);
     }
 
     /**
