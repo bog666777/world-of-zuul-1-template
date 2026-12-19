@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Test;
  * 对 {@link Game} 类的房间移动及地图初始化功能进行单元测试.
  *
  * <p>通过调用 {@link Game#tryMove(String)} 方法，
- * 验证移动成功及移动失败时玩家所在房间的变化情况。
+ * 验证移动成功、移动失败及回退后的玩家位置和物品状态。
  * 指定随机选取的房间，检查魔法饼干的初始位置和拾取后的状态。
  *
  * @author 彭鸿伟
- * @version 0.4.0-SNAPSHOT
+ * @version 0.5.0-SNAPSHOT
  */
 final class GameTest {
 
@@ -87,6 +87,27 @@ final class GameTest {
 
         // 再向东移动，应当能够进入实验室东侧的办公室。
         Assertions.assertSame(office, game.tryMove("east"));
+    }
+
+    /** 验证回退只改变位置，拾取的物品仍在背包中且不会重新出现在原房间. */
+    @Test
+    void testBackKeepsCarriedItem() {
+        Room start = game.getCurrentRoom();
+        Player player = game.getPlayer();
+        Room lab = game.tryMove("south");
+        Assertions.assertNotNull(lab);
+        Item report = lab.findItem("report");
+        Assertions.assertNotNull(report);
+        Assertions.assertEquals(Player.TakeResult.TAKEN,
+                player.takeItem("report"));
+
+        Assertions.assertSame(start, player.tryGoBack());
+        Assertions.assertSame(start, game.getCurrentRoom());
+        Assertions.assertEquals(List.of(report), player.getItems());
+        Assertions.assertEquals(report.getWeightInGrams(),
+                player.getCarriedWeightInGrams());
+        Assertions.assertSame(lab, game.tryMove("south"));
+        Assertions.assertNull(lab.findItem("report"));
     }
 
     /**

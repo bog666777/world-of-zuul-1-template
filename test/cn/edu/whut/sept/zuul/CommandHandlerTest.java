@@ -13,13 +13,13 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 对移动、帮助、退出及背包相关的命令处理器进行单元测试.
+ * 对移动、回退、帮助、退出及背包相关的命令处理器进行单元测试.
  *
  * <p>通过模拟房间移动结果及记录命令执行过程中的输出，
  * 分别验证各命令处理器的参数检查、执行结果及返回值。
  *
  * @author 彭鸿伟
- * @version 0.4.0-SNAPSHOT
+ * @version 0.5.0-SNAPSHOT
  */
 final class CommandHandlerTest {
 
@@ -179,6 +179,42 @@ final class CommandHandlerTest {
         Assertions.assertFalse(finished);
         Assertions.assertEquals(List.of("north"), directions);
         Assertions.assertEquals("There is no door!", getOutput());
+    }
+
+    /** 验证连续执行两次 {@code back} 时，依次显示各房间的描述和出口. */
+    @Test
+    void testBackDisplaysEachPreviousRoom() {
+        Room hall = new Room("in a hall");
+        Room lab = new Room("in a lab");
+        room.setExit("east", hall);
+        hall.setExit("south", lab);
+        Assertions.assertSame(hall, testPlayer.tryMove("east"));
+        Assertions.assertSame(lab, testPlayer.tryMove("south"));
+
+        assertReply("back", null, "You are in a hall.", "Exits: south");
+        Assertions.assertSame(hall, testPlayer.getCurrentRoom());
+        assertReply("back", null, "You are in a store.", "Exits: east");
+        Assertions.assertSame(room, testPlayer.getCurrentRoom());
+    }
+
+    /** 验证没有移动记录时给出提示，玩家留在原房间. */
+    @Test
+    void testBackWithoutHistory() {
+        assertReply("back", null, "There is no previous room.");
+        Assertions.assertSame(room, testPlayer.getCurrentRoom());
+    }
+
+    /** 验证多余参数不会改变当前位置或消耗下一次回退所需的记录. */
+    @Test
+    void testBackWithArgumentKeepsHistory() {
+        Room lab = new Room("in a lab");
+        room.setExit("east", lab);
+        Assertions.assertSame(lab, testPlayer.tryMove("east"));
+
+        assertReply("back", "east", "Type 'back' without an argument.");
+        Assertions.assertSame(lab, testPlayer.getCurrentRoom());
+        assertReply("back", null, room.getLongDescription());
+        Assertions.assertSame(room, testPlayer.getCurrentRoom());
     }
 
     /**
