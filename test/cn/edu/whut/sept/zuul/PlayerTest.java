@@ -6,12 +6,12 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 验证 {@link Player} 的初始状态、背包负重、物品转移及食用魔法饼干的效果.
+ * 验证 {@link Player} 的移动历史、背包负重、物品转移及食用魔法饼干的效果.
  *
- * <p>各用例使用独立的房间和玩家，直接检查操作前后的物品及重量。
+ * <p>各用例使用独立的房间和玩家，检查位置变化、回退顺序及物品状态。
  *
  * @author 彭鸿伟
- * @version 0.4.0-SNAPSHOT
+ * @version 0.5.0-SNAPSHOT
  */
 final class PlayerTest {
 
@@ -55,6 +55,88 @@ final class PlayerTest {
                 () -> new Player("Alex", null));
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new Player("Alex", room, -1));
+    }
+
+    /** 验证即使没有反向出口，也能逐步回到起点，记录用尽后位置不变. */
+    @Test
+    void testBackThroughOneWayRooms() {
+        Room lab = new Room("in a lab");
+        Room office = new Room("in an office");
+        room.setExit("south", lab);
+        lab.setExit("east", office);
+        Assertions.assertSame(lab, player.tryMove("south"));
+        Assertions.assertSame(office, player.tryMove("east"));
+
+        Assertions.assertSame(lab, player.tryGoBack());
+        Assertions.assertSame(lab, player.getCurrentRoom());
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertNull(player.tryGoBack());
+        Assertions.assertSame(room, player.getCurrentRoom());
+    }
+
+    /** 验证移动失败时既不增加记录，也不丢失已有记录. */
+    @Test
+    void testFailedMoveKeepsHistory() {
+        Room lab = new Room("in a lab");
+        room.setExit("south", lab);
+        Assertions.assertSame(lab, player.tryMove("south"));
+
+        Assertions.assertNull(player.tryMove("east"));
+        Assertions.assertSame(lab, player.getCurrentRoom());
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertNull(player.tryGoBack());
+    }
+
+    /** 验证沿出口再次经过起点时，移动历史中保留每次经过该房间的记录. */
+    @Test
+    void testBackThroughRepeatedRoom() {
+        Room lab = new Room("in a lab");
+        room.setExit("south", lab);
+        lab.setExit("north", room);
+        Assertions.assertSame(lab, player.tryMove("south"));
+        Assertions.assertSame(room, player.tryMove("north"));
+        Assertions.assertSame(lab, player.tryMove("south"));
+
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertSame(lab, player.tryGoBack());
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertNull(player.tryGoBack());
+    }
+
+    /** 验证回退后改走其他出口时，后续回退只经过新路线及之前的共同路段. */
+    @Test
+    void testNewRouteAfterBack() {
+        Room hall = new Room("in a hall");
+        Room lab = new Room("in a lab");
+        Room office = new Room("in an office");
+        room.setExit("south", hall);
+        hall.setExit("east", lab);
+        hall.setExit("west", office);
+        Assertions.assertSame(hall, player.tryMove("south"));
+        Assertions.assertSame(lab, player.tryMove("east"));
+        Assertions.assertSame(hall, player.tryGoBack());
+
+        Assertions.assertSame(office, player.tryMove("west"));
+        Assertions.assertSame(hall, player.tryGoBack());
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertNull(player.tryGoBack());
+    }
+
+    /** 验证共用同一组房间的两名玩家各自保存移动历史. */
+    @Test
+    void testIndependentPlayerHistories() {
+        Room lab = new Room("in a lab");
+        room.setExit("south", lab);
+        lab.setExit("north", room);
+        Player other = new Player("Sam", lab);
+        Assertions.assertSame(lab, player.tryMove("south"));
+        Assertions.assertNull(other.tryGoBack());
+        Assertions.assertSame(room, other.tryMove("north"));
+
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertSame(lab, other.tryGoBack());
+        Assertions.assertNull(player.tryGoBack());
+        Assertions.assertNull(other.tryGoBack());
     }
 
     /** 验证总重量恰好达到上限时允许拾取，满载后仍能携带零重量物品. */
