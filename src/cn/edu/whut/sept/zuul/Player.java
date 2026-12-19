@@ -1,18 +1,22 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * 表示一名玩家，记录姓名、当前所在的房间及背包中的物品.
+ * 表示一名玩家，记录姓名、当前位置、移动历史及背包中的物品.
  *
- * <p>玩家沿当前房间的出口移动，随身物品会一起带到新的房间。
+ * <p>玩家每次沿出口成功移动时，都会记录离开的房间。
+ * 调用 {@link #tryGoBack()} 可以按相反的顺序逐步返回先前经过的房间。
+ * 移动和回退均保留玩家当前携带的物品。
  * 背包按拾取顺序保存物品，只限制总重量，不限制件数。
  *
  * @author 彭鸿伟
- * @version 0.4.0-SNAPSHOT
+ * @version 0.5.0-SNAPSHOT
  */
 public final class Player {
 
@@ -47,6 +51,9 @@ public final class Player {
 
     /** 玩家当前所在的房间，也是下一次移动的起点. */
     private Room currentRoom;
+
+    /** 按后进先出顺序保存玩家离开的房间，保留重复经过的房间. */
+    private final Deque<Room> roomHistory = new ArrayDeque<>();
 
     /** 按拾取顺序保存的随身物品，允许同名物品共存. */
     private final List<Item> inventory = new ArrayList<>();
@@ -108,7 +115,9 @@ public final class Player {
     }
 
     /**
-     * 沿指定方向尝试移动，没有对应出口时留在原房间.
+     * 沿指定方向尝试移动，成功时记录离开的房间.
+     *
+     * <p>没有对应出口时，玩家的位置和移动历史均保持不变。
      *
      * @param direction 玩家指定的移动方向
      * @return 移动成功时返回目标房间，没有对应出口时返回 {@code null}
@@ -116,9 +125,26 @@ public final class Player {
     public Room tryMove(final String direction) {
         Room nextRoom = currentRoom.getExit(direction);
         if (nextRoom != null) {
+            roomHistory.push(currentRoom);
             currentRoom = nextRoom;
         }
         return nextRoom;
+    }
+
+    /**
+     * 根据最近一次尚未回退的移动记录返回上一个房间.
+     *
+     * <p>每次成功回退只移除一条记录，无需房间之间存在反向出口。
+     * 移动历史为空时，玩家留在当前房间。
+     *
+     * @return 回退后所在的房间，移动历史为空时返回 {@code null}
+     */
+    public Room tryGoBack() {
+        if (roomHistory.isEmpty()) {
+            return null;
+        }
+        currentRoom = roomHistory.pop();
+        return currentRoom;
     }
 
     /**
