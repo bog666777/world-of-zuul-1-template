@@ -11,12 +11,13 @@ import java.util.Objects;
  * 表示一名玩家，记录姓名、当前位置、移动历史及背包中的物品.
  *
  * <p>玩家每次沿出口成功移动时，都会记录离开的房间。
+ * 进入传送房间时直接到达传送目标，传送房间本身不计入移动历史。
  * 调用 {@link #tryGoBack()} 可以按相反的顺序逐步返回先前经过的房间。
  * 移动和回退均保留玩家当前携带的物品。
  * 背包按拾取顺序保存物品，只限制总重量，不限制件数。
  *
  * @author 彭鸿伟
- * @version 0.5.0-SNAPSHOT
+ * @version 0.6.0-SNAPSHOT
  */
 public final class Player {
 
@@ -117,18 +118,22 @@ public final class Player {
     /**
      * 沿指定方向尝试移动，成功时记录离开的房间.
      *
-     * <p>没有对应出口时，玩家的位置和移动历史均保持不变。
+     * <p>通过 {@link Room#enter()} 确定玩家实际到达的房间。
+     * 一次移动只记录一次出发位置，没有对应出口时位置和历史均保持不变。
      *
      * @param direction 玩家指定的移动方向
-     * @return 移动成功时返回目标房间，没有对应出口时返回 {@code null}
+     * @return 移动成功时返回实际到达的房间，没有对应出口时返回 {@code null}
      */
     public Room tryMove(final String direction) {
-        Room nextRoom = currentRoom.getExit(direction);
-        if (nextRoom != null) {
-            roomHistory.push(currentRoom);
-            currentRoom = nextRoom;
+        Room entrance = currentRoom.getExit(direction);
+        if (entrance == null) {
+            return null;
         }
-        return nextRoom;
+
+        Room destination = entrance.enter();
+        roomHistory.push(currentRoom);
+        currentRoom = destination;
+        return currentRoom;
     }
 
     /**
