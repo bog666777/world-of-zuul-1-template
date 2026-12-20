@@ -13,7 +13,7 @@ import java.util.Objects;
  * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Player} 维护。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.6.0-SNAPSHOT
  */
 public class Room {
     /** 描述当前位置的短语，不包含出口列表. */
@@ -34,6 +34,18 @@ public class Room {
         this.description = roomDescription;
         exits = new HashMap<>();
         items = new ArrayList<>();
+    }
+
+    /**
+     * 确定玩家进入房间后实际到达的地点.
+     *
+     * <p>普通房间直接返回自身，特殊房间可重写此方法来选择其他地点。
+     * 查询出口时不会调用此方法，也不会改变玩家的位置或移动历史。
+     *
+     * @return 玩家进入后所在的房间
+     */
+    public Room enter() {
+        return this;
     }
 
     /**
