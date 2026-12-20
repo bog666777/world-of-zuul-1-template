@@ -1,6 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import java.util.List;
+import java.util.Random;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -8,10 +9,10 @@ import org.junit.jupiter.api.Test;
 /**
  * 验证 {@link Player} 的移动历史、背包负重、物品转移及食用魔法饼干的效果.
  *
- * <p>各用例使用独立的房间和玩家，检查位置变化、回退顺序及物品状态。
+ * <p>各用例使用独立的房间和玩家，检查普通移动和传送后的回退顺序及背包状态。
  *
  * @author 彭鸿伟
- * @version 0.5.0-SNAPSHOT
+ * @version 0.6.0-SNAPSHOT
  */
 final class PlayerTest {
 
@@ -137,6 +138,57 @@ final class PlayerTest {
         Assertions.assertSame(lab, other.tryGoBack());
         Assertions.assertNull(player.tryGoBack());
         Assertions.assertNull(other.tryGoBack());
+    }
+
+    /** 验证传送回起点后仍可逐步回退，传送房间本身不占用历史记录. */
+    @Test
+    void testTeleportSkipsPortalInHistory() {
+        Room office = new Room("in an office");
+        room.setExit("south", office);
+        office.setExit("east", new TeleportRoom("in a portal",
+                List.of(room), new Random(0)));
+
+        Assertions.assertSame(office, player.tryMove("south"));
+        Assertions.assertSame(room, player.tryMove("east"));
+        Assertions.assertSame(room, player.getCurrentRoom());
+        Assertions.assertSame(office, player.tryGoBack());
+        Assertions.assertSame(office, player.getCurrentRoom());
+        Assertions.assertSame(room, player.tryGoBack());
+        Assertions.assertNull(player.tryGoBack());
+    }
+
+    /** 验证传送和回退均保留背包物品、物品总重量及食用饼干后的负重上限. */
+    @Test
+    void testTeleportKeepsInventoryAndLimit() {
+        Room lab = new Room("in a lab");
+        room.setExit("east", new TeleportRoom("in a portal",
+                List.of(lab), new Random(0)));
+        final Item key = new Item("key", "A brass key.", 35);
+        room.addItem(key);
+        room.addItem(cookie);
+        Assertions.assertEquals(Player.TakeResult.TAKEN,
+                player.takeItem("key"));
+        Assertions.assertEquals(Player.TakeResult.TAKEN,
+                player.takeItem("cookie"));
+        Assertions.assertEquals(Player.EatResult.EATEN, player.eatCookie());
+
+        Assertions.assertSame(lab, player.tryMove("east"));
+        assertKeyAndIncreasedLimit(key);
+        Assertions.assertSame(room, player.tryGoBack());
+        assertKeyAndIncreasedLimit(key);
+    }
+
+    /**
+     * 核对玩家只携带原来的钥匙，且仍享有魔法饼干带来的负重提升.
+     *
+     * @param key 传送前拾取的钥匙
+     */
+    private void assertKeyAndIncreasedLimit(final Item key) {
+        Assertions.assertEquals(List.of(key), player.getItems());
+        Assertions.assertEquals(key.getWeightInGrams(),
+                player.getCarriedWeightInGrams());
+        Assertions.assertEquals(INCREASED_LIMIT,
+                player.getMaxWeightInGrams());
     }
 
     /** 验证总重量恰好达到上限时允许拾取，满载后仍能携带零重量物品. */

@@ -15,12 +15,12 @@ import java.util.random.RandomGenerator;
  * <p>命令注册表、输入读取器和输出流由外部传入。
  * 游戏通过共享的注册表完成命令识别与分派，并使用指定的输出流显示信息。
  *
- * <p>地图由相互连接的 {@link Room} 对象组成。
+ * <p>地图由相互连接的 {@link Room} 对象组成，办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.4.0-SNAPSHOT
+ * @version 0.6.0-SNAPSHOT
  */
 public class Game {
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
@@ -53,12 +53,12 @@ public class Game {
     }
 
     /**
-     * 使用指定的随机数生成器创建游戏，便于在测试中复现饼干的位置.
+     * 使用指定的随机数生成器创建游戏，便于复现饼干位置和传送结果.
      *
      * @param registry 保存命令词及对应处理器的注册表
      * @param input 用于读取玩家命令的输入读取器
      * @param out 用于显示游戏信息及操作结果的输出流
-     * @param random 初始化地图时选择魔法饼干所在房间的随机数生成器
+     * @param random 用于放置魔法饼干和选择传送目标的随机数生成器
      */
     Game(final CommandWords registry, final Scanner input,
          final PrintStream out, final RandomGenerator random) {
@@ -70,13 +70,13 @@ public class Game {
     }
 
     /**
-     * 创建校园中的五个地点，设置出口和初始物品，并返回起始房间.
+     * 创建五个普通房间和一个传送房间，设置出口及初始物品，并返回起始房间.
      *
      * <p>正门外分别通向讲堂、计算机实验室和酒吧。
-     * 计算机管理办公室通过实验室与其他地点相连。
-     * 每局游戏仅在正门以外的四个房间中随机选择一个放置魔法饼干。
+     * 从实验室向东可进入计算机管理办公室，再向东进入传送房间。
+     * 魔法饼干只会出现在讲堂、酒吧、实验室或办公室中。
      *
-     * @param random 用于选择房间的随机数生成器
+     * @param random 用于放置魔法饼干和选择传送目标的随机数生成器
      * @return 表示大学正门外的起始房间
      */
     private Room createRooms(final RandomGenerator random) {
@@ -86,6 +86,10 @@ public class Game {
         Room pub = new Room("in the campus pub");
         Room lab = new Room("in a computing lab");
         Room office = new Room("in the computing admin office");
+
+        // 办公室是传送入口所在的房间，不作为本次传送的目标。
+        Room portal = new TeleportRoom("in a teleport room",
+                List.of(outside, theater, pub, lab), random);
 
         // setExit 只设置单向出口，往返路径要在两个房间中分别设置。
         outside.setExit("east", theater);
@@ -100,6 +104,7 @@ public class Game {
         lab.setExit("east", office);
 
         office.setExit("west", lab);
+        office.setExit("east", portal);
 
         // 地图初始化时只放置一次，玩家再次进入房间时保留原有物品。
         final Item map = new Item("map", "A folded campus map.", 20);

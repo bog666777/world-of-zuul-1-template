@@ -16,14 +16,14 @@ import org.junit.jupiter.api.Test;
  *
  * <p>通过调用 {@link Game#tryMove(String)} 方法，
  * 验证移动成功、移动失败及回退后的玩家位置和物品状态。
- * 指定随机选取的房间，检查魔法饼干的初始位置和拾取后的状态。
+ * 依次指定随机选择的结果，检查魔法饼干的放置、传送目标及重访房间时的物品状态。
  *
  * @author 彭鸿伟
- * @version 0.5.0-SNAPSHOT
+ * @version 0.6.0-SNAPSHOT
  */
 final class GameTest {
 
-    /** 正门以外可放置饼干的房间数. */
+    /** 放置饼干和传送各有四个候选房间，两组房间的范围不同. */
     private static final int ROOM_COUNT = 4;
 
     /** 为游戏实例提供的模拟输入读取器. */
@@ -113,11 +113,14 @@ final class GameTest {
     /**
      * 指定随机选择的房间索引，创建只用于检查地图及移动的游戏.
      *
-     * @param index 本次放置魔法饼干的候选房间索引
+     * @param indices 第一个索引用于放置魔法饼干，后续索引依次用于每次传送
      * @return 已完成地图初始化的游戏实例
      */
-    private Game createGame(final int index) {
+    private Game createGame(final int... indices) {
         Random random = new Random(0) {
+            /** 下次选择时要读取的索引在序列中的位置. */
+            private int position;
+
             /**
              * 核对候选范围并返回本次测试指定的索引.
              *
@@ -127,7 +130,11 @@ final class GameTest {
             @Override
             public int nextInt(final int bound) {
                 Assertions.assertEquals(ROOM_COUNT, bound);
-                return index;
+                Assertions.assertTrue(position < indices.length,
+                        "出现了额外的随机选择");
+                int selected = indices[position];
+                position++;
+                return selected;
             }
         };
         return new Game(new CommandWords(), input, output, random);
@@ -166,5 +173,52 @@ final class GameTest {
         Assertions.assertNull(theater.findItem("cookie"));
         Assertions.assertEquals(List.of(placed),
                 session.getPlayer().getItems());
+    }
+
+    /** 逐一验证从办公室向东进入传送房间后能够到达四个普通房间. */
+    @Test
+    void testTeleportDestinations() {
+        for (int index = 0; index < ROOM_COUNT; index++) {
+            Game session = createGame(0, index);
+            Room start = session.getCurrentRoom();
+            Room lab = session.tryMove("south");
+            Assertions.assertNotNull(lab);
+            Room office = session.tryMove("east");
+            Assertions.assertNotNull(office);
+            Assertions.assertSame(lab, office.getExit("west"));
+            Assertions.assertInstanceOf(TeleportRoom.class,
+                    office.getExit("east"));
+
+            List<Room> targets = List.of(start, start.getExit("east"),
+                    start.getExit("west"), lab);
+            Assertions.assertSame(targets.get(index), session.tryMove("east"));
+            Assertions.assertSame(targets.get(index), session.getCurrentRoom());
+        }
+    }
+
+    /** 验证回退后再次进入会重新选择目标，重访讲堂时已拾取的教材不会再出现. */
+    @Test
+    void testRepeatedTeleportKeepsRoomChanges() {
+        // 首次选择用于放置饼干，之后三次传送依次到达讲堂、酒吧和讲堂。
+        Game session = createGame(0, 1, 2, 1);
+        Room start = session.getCurrentRoom();
+        Room theater = start.getExit("east");
+        Room pub = start.getExit("west");
+        Player player = session.getPlayer();
+        session.tryMove("south");
+        Room office = session.tryMove("east");
+        Assertions.assertNotNull(office);
+
+        Assertions.assertSame(theater, session.tryMove("east"));
+        Item book = theater.findItem("book");
+        Assertions.assertNotNull(book);
+        Assertions.assertEquals(Player.TakeResult.TAKEN,
+                player.takeItem("book"));
+        Assertions.assertSame(office, player.tryGoBack());
+        Assertions.assertSame(pub, session.tryMove("east"));
+        Assertions.assertSame(office, player.tryGoBack());
+        Assertions.assertSame(theater, session.tryMove("east"));
+        Assertions.assertNull(theater.findItem("book"));
+        Assertions.assertEquals(List.of(book), player.getItems());
     }
 }
