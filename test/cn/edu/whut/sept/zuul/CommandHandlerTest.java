@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Test;
 /**
  * 对移动、回退、帮助、退出及背包相关的命令处理器进行单元测试.
  *
- * <p>通过模拟房间移动结果及记录命令执行过程中的输出，
- * 分别验证各命令处理器的参数检查、执行结果及返回值。
+ * <p>记录命令执行过程中的输出，验证各命令的参数检查、执行结果及返回值。
+ * 普通移动用例模拟目标房间，传送用例通过实际移动核对提示和到达位置。
  *
  * @author 彭鸿伟
- * @version 0.5.0-SNAPSHOT
+ * @version 0.6.0-SNAPSHOT
  */
 final class CommandHandlerTest {
 
@@ -147,6 +147,33 @@ final class CommandHandlerTest {
         Assertions.assertEquals(List.of("east"), directions);
         Assertions.assertEquals(
                 destination.getLongDescription(), getOutput());
+    }
+
+    /** 验证经过传送房间时只提示一次，并显示实际到达的房间及出口. */
+    @Test
+    void testGoThroughTeleportRoom() {
+        // 使用真实的移动逻辑，并指定唯一目标，避免依赖随机结果。
+        Game session = new Game(commands, input, output, new Random(0));
+        Room start = session.getCurrentRoom();
+        Room garden = new Room("in a garden");
+        garden.setExit("west", start);
+        start.setExit("north", new TeleportRoom("in a portal",
+                List.of(garden), new Random(0)));
+
+        CommandHandler handler = commands.getHandler("go");
+        Assertions.assertNotNull(handler);
+        Assertions.assertFalse(handler.execute(
+                new Command("go", "north"), session));
+        Assertions.assertSame(garden, session.getCurrentRoom());
+        Assertions.assertEquals("You have been teleported!\n"
+                + "You are in a garden.\nExits: west", getOutput());
+
+        // 随后的普通移动只显示房间信息。
+        buffer.reset();
+        Assertions.assertFalse(handler.execute(
+                new Command("go", "west"), session));
+        Assertions.assertSame(start, session.getCurrentRoom());
+        Assertions.assertEquals(start.getLongDescription(), getOutput());
     }
 
     /**
