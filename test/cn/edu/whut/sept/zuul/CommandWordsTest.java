@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
  * 以及已注册命令的展示顺序。
  *
  * @author 彭鸿伟
- * @version 0.5.0-SNAPSHOT
+ * @version 0.7.0-SNAPSHOT
  */
 final class CommandWordsTest {
 
@@ -36,6 +36,7 @@ final class CommandWordsTest {
         Assertions.assertTrue(commands.isCommand("items"));
         Assertions.assertTrue(commands.isCommand("eat"));
         Assertions.assertTrue(commands.isCommand("back"));
+        Assertions.assertTrue(commands.isCommand("submit"));
 
         Assertions.assertInstanceOf(
                 GoHandler.class, commands.getHandler("go"));
@@ -55,6 +56,8 @@ final class CommandWordsTest {
                 EatHandler.class, commands.getHandler("eat"));
         Assertions.assertInstanceOf(
                 BackHandler.class, commands.getHandler("back"));
+        Assertions.assertInstanceOf(
+                SubmitHandler.class, commands.getHandler("submit"));
     }
 
     /**
@@ -76,7 +79,7 @@ final class CommandWordsTest {
     void testCommandListOrder() {
         String[] expected = {
             "go", "quit", "help", "look", "take",
-            "drop", "items", "eat", "back"
+            "drop", "items", "eat", "back", "submit"
         };
 
         String[] actual = commands.getCommandList()

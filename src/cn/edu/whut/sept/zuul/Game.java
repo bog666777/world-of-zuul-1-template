@@ -17,10 +17,11 @@ import java.util.random.RandomGenerator;
  *
  * <p>地图由相互连接的 {@link Room} 对象组成，办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
+ * 玩家输入 {@code submit} 时，由 {@link WinCondition} 检查当前位置及任务物品。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.7.0-SNAPSHOT
  */
 public class Game {
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
@@ -34,6 +35,9 @@ public class Game {
 
     /** 本局游戏的玩家，负责移动以及在房间和背包之间转移物品. */
     private final Player player;
+
+    /** 本局游戏的胜利条件，与校园地图中的办公室、教材及实验报告对应. */
+    private final WinCondition winCondition;
 
     /**
      * 使用指定的命令注册表、输入读取器和输出流创建游戏.
@@ -66,22 +70,25 @@ public class Game {
         parser = new Parser(commands, input);
         output = out;
 
-        player = new Player("Player", createRooms(random));
+        Room outside = new Room("outside the main entrance of the university");
+        winCondition = createCampus(outside, random);
+        player = new Player("Player", outside);
     }
 
     /**
-     * 创建五个普通房间和一个传送房间，设置出口及初始物品，并返回起始房间.
+     * 从大学正门外开始构建校园地图，设置出口、初始物品及胜利条件.
      *
      * <p>正门外分别通向讲堂、计算机实验室和酒吧。
      * 从实验室向东可进入计算机管理办公室，再向东进入传送房间。
      * 魔法饼干只会出现在讲堂、酒吧、实验室或办公室中。
      *
+     * @param outside 玩家出发的大学正门外
      * @param random 用于放置魔法饼干和选择传送目标的随机数生成器
-     * @return 表示大学正门外的起始房间
+     * @return 使用本局办公室、教材和实验报告设置的胜利条件
      */
-    private Room createRooms(final RandomGenerator random) {
+    private WinCondition createCampus(final Room outside,
+                                      final RandomGenerator random) {
         // 先创建所有地点，使同一地点的各条路径都指向同一个房间对象。
-        Room outside = new Room("outside the main entrance of the university");
         Room theater = new Room("in a lecture theater");
         Room pub = new Room("in the campus pub");
         Room lab = new Room("in a computing lab");
@@ -121,14 +128,23 @@ public class Game {
         Room cookieRoom = candidates.get(random.nextInt(candidates.size()));
         cookieRoom.addItem(Item.createMagicCookie());
 
-        return outside;
+        return new WinCondition(office, book, report);
+    }
+
+    /**
+     * 检查玩家是否已在办公室备齐任务物品，保留游戏当前状态.
+     *
+     * @return 本局游戏的胜利条件检查结果
+     */
+    WinCondition.Result checkWinCondition() {
+        return winCondition.check(getPlayer());
     }
 
     /**
      * 显示欢迎信息并启动命令处理循环.
      *
      * <p>每轮循环先显示输入提示，再由解析器读取命令。
-     * 命令处理器返回结束游戏的标志后，主循环停止并输出告别信息。
+     * 提交成功或主动退出时，相应的处理器显示结束信息并通知主循环停止。
      *
      * @throws java.util.NoSuchElementException 如果等待命令时输入已结束
      * @throws IllegalStateException 如果输入读取器已关闭
@@ -148,16 +164,13 @@ public class Game {
             // 根据命令处理器的返回值决定是否继续读取输入。
             finished = processCommand(command);
         }
-
-        output.println("Thank you for playing.  Good bye.");
     }
 
-    /** 输出欢迎语、帮助提示以及起始房间的位置和可用出口. */
+    /** 输出欢迎语、任务目标、帮助提示及起始房间的信息. */
     private void printWelcome() {
         output.println();
         output.println("Welcome to the World of Zuul!");
-        output.println(
-                "World of Zuul is a new, incredibly boring adventure game.");
+        showGoal();
         output.println("Type 'help' if you need help.");
         output.println();
         output.println(getCurrentRoom().getLongDescription());
@@ -220,6 +233,12 @@ public class Game {
      */
     void printLine(final String message) {
         output.println(message);
+    }
+
+    /** 在游戏开始和玩家请求帮助时显示任务物品、提交地点及获胜方式. */
+    void showGoal() {
+        printLine("Bring the book and report to the computing admin office.");
+        printLine("With both in your backpack, type 'submit' to win.");
     }
 
     /**
