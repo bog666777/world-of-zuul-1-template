@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * 普通移动用例模拟目标房间，传送用例通过实际移动核对提示和到达位置。
  *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.7.0-SNAPSHOT
  */
 final class CommandHandlerTest {
 
@@ -245,7 +245,7 @@ final class CommandHandlerTest {
     }
 
     /**
-     * 验证帮助命令能够显示游戏提示及已注册的命令列表.
+     * 验证帮助命令能够显示任务目标、负重提示及已注册的命令列表.
      */
     @Test
     void testHelpCommand() {
@@ -259,13 +259,17 @@ final class CommandHandlerTest {
                 + commands.getCommandList().strip();
 
         Assertions.assertFalse(finished);
-        Assertions.assertTrue(result.contains("You are lost."));
+        Assertions.assertTrue(result.contains(
+                "Bring the book and report to the computing admin office."));
+        Assertions.assertTrue(result.contains("type 'submit' to win."));
+        Assertions.assertTrue(result.contains("'take cookie'"));
+        Assertions.assertTrue(result.contains("'eat cookie'"));
         Assertions.assertTrue(result.endsWith(expected));
         Assertions.assertTrue(directions.isEmpty());
     }
 
     /**
-     * 验证不带参数的退出命令能够正确结束游戏.
+     * 验证不带参数的退出命令显示告别信息并请求结束游戏.
      */
     @Test
     void testQuitWithoutArgument() {
@@ -275,7 +279,8 @@ final class CommandHandlerTest {
         boolean finished = handler.execute(command, game);
 
         Assertions.assertTrue(finished);
-        Assertions.assertTrue(getOutput().isEmpty());
+        Assertions.assertEquals(
+                "Thank you for playing.  Good bye.", getOutput());
     }
 
     /**

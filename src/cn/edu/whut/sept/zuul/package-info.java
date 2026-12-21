@@ -10,8 +10,8 @@
  * 并将命令词及可选参数封装成 {@link Command} 对象。
  *
  * <p>游戏主循环从注册表中取得对应的 {@link CommandHandler}。
- * {@link GoHandler} 处理移动请求，{@link QuitHandler} 判断是否退出游戏，
- * {@link HelpHandler} 显示游戏提示及可用命令，
+ * {@link GoHandler} 处理移动请求，{@link QuitHandler} 处理主动退出请求并显示告别信息，
+ * {@link HelpHandler} 显示任务目标、负重提示及可用命令，
  * {@link LookHandler} 显示当前位置、出口以及房间内的全部物品。
  * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件及全部物品的丢弃。
  * {@link ItemsHandler} 分别列出房间和背包中的物品及总重量，并显示玩家的负重上限。
@@ -32,8 +32,10 @@
  * <p>玩家从办公室向东进入 {@link TeleportRoom}，随机到达正门外、讲堂、酒吧或实验室。
  * 传送只记录出发的办公室，紧接着执行 {@code back} 可直接回到办公室。
  *
- * <p>{@link WinCondition} 检查玩家是否在计算机管理办公室同时携带教材和实验报告。
+ * <p>玩家输入 {@code submit} 时，{@link SubmitHandler} 调用游戏的胜利条件检查方法。
+ * {@link WinCondition} 检查玩家是否在计算机管理办公室同时携带教材和实验报告。
  * 两件物品的总重量超过初始负重上限，玩家可食用魔法饼干提高负重上限。
+ * 提交成功后显示胜利信息并结束游戏，提交失败时给出提示并继续等待命令。
  *
  * @author 彭鸿伟
  * @version 0.7.0-SNAPSHOT

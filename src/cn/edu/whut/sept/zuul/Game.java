@@ -17,7 +17,7 @@ import java.util.random.RandomGenerator;
  *
  * <p>地图由相互连接的 {@link Room} 对象组成，办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
- * {@link WinCondition} 根据玩家位置及携带的任务物品判断能否提交任务。
+ * 玩家输入 {@code submit} 时，由 {@link WinCondition} 检查当前位置及任务物品。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
@@ -144,7 +144,7 @@ public class Game {
      * 显示欢迎信息并启动命令处理循环.
      *
      * <p>每轮循环先显示输入提示，再由解析器读取命令。
-     * 命令处理器返回结束游戏的标志后，主循环停止并输出告别信息。
+     * 提交成功或主动退出时，相应的处理器显示结束信息并通知主循环停止。
      *
      * @throws java.util.NoSuchElementException 如果等待命令时输入已结束
      * @throws IllegalStateException 如果输入读取器已关闭
@@ -164,16 +164,13 @@ public class Game {
             // 根据命令处理器的返回值决定是否继续读取输入。
             finished = processCommand(command);
         }
-
-        output.println("Thank you for playing.  Good bye.");
     }
 
-    /** 输出欢迎语、帮助提示以及起始房间的位置和可用出口. */
+    /** 输出欢迎语、任务目标、帮助提示及起始房间的信息. */
     private void printWelcome() {
         output.println();
         output.println("Welcome to the World of Zuul!");
-        output.println(
-                "World of Zuul is a new, incredibly boring adventure game.");
+        showGoal();
         output.println("Type 'help' if you need help.");
         output.println();
         output.println(getCurrentRoom().getLongDescription());
@@ -236,6 +233,12 @@ public class Game {
      */
     void printLine(final String message) {
         output.println(message);
+    }
+
+    /** 在游戏开始和玩家请求帮助时显示任务物品、提交地点及获胜方式. */
+    void showGoal() {
+        printLine("Bring the book and report to the computing admin office.");
+        printLine("With both in your backpack, type 'submit' to win.");
     }
 
     /**
