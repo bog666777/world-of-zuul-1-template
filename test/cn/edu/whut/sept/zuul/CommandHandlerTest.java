@@ -13,10 +13,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 对移动、回退、帮助、退出及背包相关的命令处理器进行单元测试.
+ * 对移动、回退、背包、帮助、任务提交及退出命令的处理器进行单元测试.
  *
  * <p>记录命令执行过程中的输出，验证各命令的参数检查、执行结果及返回值。
  * 普通移动用例模拟目标房间，传送用例通过实际移动核对提示和到达位置。
+ * 提交用例指定胜利条件的检查结果，核对相应提示和是否结束游戏。
  *
  * @author 彭鸿伟
  * @version 0.7.0-SNAPSHOT
@@ -52,6 +53,9 @@ final class CommandHandlerTest {
     /** 测试用例预先设置的目标房间. */
     private Room destination;
 
+    /** 提交用例指定的判定结果，未设置时不应检查胜利条件. */
+    private WinCondition.Result submissionResult;
+
     /** 供命令处理器查询玩家、模拟移动及输出信息的游戏实例. */
     private final Game game;
 
@@ -76,6 +80,18 @@ final class CommandHandlerTest {
             @Override
             Room getCurrentRoom() {
                 return testPlayer.getCurrentRoom();
+            }
+
+            /**
+             * 返回提交用例指定的判定结果.
+             *
+             * @return 当前测试模拟的胜利条件检查结果
+             */
+            @Override
+            WinCondition.Result checkWinCondition() {
+                Assertions.assertNotNull(submissionResult,
+                        "本次命令不应检查胜利条件");
+                return submissionResult;
             }
 
             /**
@@ -418,5 +434,43 @@ final class CommandHandlerTest {
                 "Room total: 0 g", "Backpack items:",
                 "Your backpack is empty.",
                 "Backpack total: 0 g (limit: 400 g)");
+    }
+
+    /** 验证携带多余参数时只提示用法，跳过胜利条件检查. */
+    @Test
+    void testSubmitWithArgument() {
+        assertReply("submit", "book", "Type 'submit' without an argument.");
+    }
+
+    /** 验证在其他地点提交时提示正确的提交地点，游戏继续. */
+    @Test
+    void testSubmitInWrongRoom() {
+        submissionResult = WinCondition.Result.WRONG_ROOM;
+        assertReply("submit", null,
+                "You can only submit in the computing admin office.");
+    }
+
+    /** 验证物品不齐时准确提示缺少的物品，允许再次提交. */
+    @Test
+    void testSubmitWithMissingItems() {
+        submissionResult = WinCondition.Result.MISSING_BOTH;
+        assertReply("submit", null,
+                "You need both the book and the report in your backpack.");
+        submissionResult = WinCondition.Result.MISSING_BOOK;
+        assertReply("submit", null, "You still need the book.");
+        submissionResult = WinCondition.Result.MISSING_REPORT;
+        assertReply("submit", null, "You still need the report.");
+    }
+
+    /** 验证提交成功时显示胜利信息并通知游戏结束. */
+    @Test
+    void testSuccessfulSubmission() {
+        submissionResult = WinCondition.Result.READY;
+        CommandHandler handler = commands.getHandler("submit");
+        Assertions.assertNotNull(handler);
+        Assertions.assertTrue(handler.execute(
+                new Command("submit", null), game));
+        Assertions.assertEquals("You submit the book and the report. You win!",
+                getOutput());
     }
 }

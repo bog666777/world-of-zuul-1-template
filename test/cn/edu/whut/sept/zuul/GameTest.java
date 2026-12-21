@@ -1,5 +1,6 @@
 package cn.edu.whut.sept.zuul;
 
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -12,19 +13,27 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 对 {@link Game} 类的房间移动及地图初始化功能进行单元测试.
+ * 对 {@link Game} 类的地图初始化、房间移动及游戏结束流程进行单元测试.
  *
  * <p>通过调用 {@link Game#tryMove(String)} 方法，
  * 验证移动成功、移动失败及回退后的玩家位置和物品状态。
  * 依次指定随机选择的结果，检查魔法饼干的放置、传送目标及重访房间时的物品状态。
  *
+ * <p>通过 {@link Game#play()} 读取模拟输入，验证提交失败后能继续游戏，
+ * 并区分成功提交和主动退出两种结局。
+ *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.7.0-SNAPSHOT
  */
 final class GameTest {
 
     /** 放置饼干和传送各有四个候选房间，两组房间的范围不同. */
     private static final int ROOM_COUNT = 4;
+
+    /** 饼干位于讲堂时，提升负重上限、收集两件任务物品并抵达办公室的路线. */
+    private static final String TO_OFFICE = String.join("\n",
+            "go east", "take cookie", "eat cookie", "take book",
+            "back", "go south", "take report", "go east");
 
     /** 为游戏实例提供的模拟输入读取器. */
     private final Scanner input = new Scanner("");
@@ -117,7 +126,18 @@ final class GameTest {
      * @return 已完成地图初始化的游戏实例
      */
     private Game createGame(final int... indices) {
-        Random random = new Random(0) {
+        return new Game(new CommandWords(), input, output,
+                controlledRandom(indices));
+    }
+
+    /**
+     * 让地图测试和完整游戏流程使用相同的随机选择规则.
+     *
+     * @param indices 依次指定放置饼干及每次传送的目标索引
+     * @return 依次返回指定索引的随机数生成器
+     */
+    private Random controlledRandom(final int... indices) {
+        return new Random(0) {
             /** 下次选择时要读取的索引在序列中的位置. */
             private int position;
 
@@ -137,7 +157,6 @@ final class GameTest {
                 return selected;
             }
         };
-        return new Game(new CommandWords(), input, output, random);
     }
 
     /** 逐个指定四个候选房间，验证每局只有目标房间放置了一块饼干. */
@@ -220,5 +239,76 @@ final class GameTest {
         Assertions.assertSame(theater, session.tryMove("east"));
         Assertions.assertNull(theater.findItem("book"));
         Assertions.assertEquals(List.of(book), player.getItems());
+    }
+
+    /**
+     * 运行一局游戏，核对结束时的任务状态，并确认没有读取结束后的命令.
+     *
+     * @param expected 游戏结束时应得到的胜利条件检查结果
+     * @param actions 依次输入的命令，最后一条应当结束游戏
+     * @return 统一换行格式后的完整输出
+     */
+    private String playUntilEnd(final WinCondition.Result expected,
+                                final String... actions) {
+        String script = String.join("\n", actions) + "\nlook\n";
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (Scanner reader = new Scanner(script);
+             PrintStream stream = new PrintStream(
+                     buffer, true, StandardCharsets.UTF_8)) {
+            // 将饼干放在讲堂，若进入传送房间则传送回讲堂。
+            Game session = new Game(new CommandWords(), reader, stream,
+                    controlledRandom(0, 1));
+            session.play();
+
+            Assertions.assertEquals(expected, session.checkWinCondition());
+            Assertions.assertTrue(reader.hasNextLine());
+            Assertions.assertEquals("look", reader.nextLine());
+        }
+        return buffer.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+    }
+
+    /** 验证初始负重上限不足以同时携带教材和报告，提交失败后仍能退出. */
+    @Test
+    void testSubmitWithoutEatingCookie() {
+        String log = playUntilEnd(WinCondition.Result.MISSING_REPORT,
+                "go east", "take book", "back", "go south",
+                "take report", "go east", "submit", "quit");
+
+        Assertions.assertTrue(log.contains("The report is too heavy. "
+                + "Your carrying limit is 700 g."));
+        Assertions.assertTrue(log.contains("You still need the report."));
+        Assertions.assertFalse(log.contains("You win!"));
+        Assertions.assertTrue(log.endsWith("> Thank you for playing.  "
+                + "Good bye.\n"));
+    }
+
+    /** 验证传送后提交失败，回退并拾回丢弃的报告后可以再次提交并获胜. */
+    @Test
+    void testRetrySubmissionAfterTeleport() {
+        String log = playUntilEnd(WinCondition.Result.READY, TO_OFFICE,
+                "go east", "submit", "back", "drop report", "submit",
+                "take report", "submit");
+
+        Assertions.assertTrue(log.contains("Bring the book and report "
+                + "to the computing admin office.\n"
+                + "With both in your backpack, type 'submit' to win."));
+        Assertions.assertTrue(log.contains("You have been teleported!"));
+        Assertions.assertTrue(log.contains("You can only submit in the "
+                + "computing admin office."));
+        Assertions.assertTrue(log.contains("You still need the report."));
+        Assertions.assertTrue(log.endsWith(
+                "> You submit the book and the report. You win!\n"));
+        Assertions.assertFalse(log.contains("Good bye."));
+    }
+
+    /** 验证已满足条件但选择退出时只显示告别信息，不会自动获胜. */
+    @Test
+    void testQuitWhenReady() {
+        String log = playUntilEnd(WinCondition.Result.READY,
+                TO_OFFICE, "quit");
+
+        Assertions.assertTrue(log.endsWith("> Thank you for playing.  "
+                + "Good bye.\n"));
+        Assertions.assertFalse(log.contains("You win!"));
     }
 }
