@@ -32,7 +32,10 @@
  * <p>玩家从办公室向东进入 {@link TeleportRoom}，随机到达正门外、讲堂、酒吧或实验室。
  * 传送只记录出发的办公室，紧接着执行 {@code back} 可直接回到办公室。
  *
+ * <p>{@link WinCondition} 检查玩家是否在计算机管理办公室同时携带教材和实验报告。
+ * 两件物品的总重量超过初始负重上限，玩家可食用魔法饼干提高负重上限。
+ *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.7.0-SNAPSHOT
  */
 package cn.edu.whut.sept.zuul;
