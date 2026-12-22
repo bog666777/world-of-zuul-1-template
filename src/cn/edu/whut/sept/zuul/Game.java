@@ -1,7 +1,6 @@
 package cn.edu.whut.sept.zuul;
 
 import java.io.PrintStream;
-import java.util.List;
 import java.util.Scanner;
 import java.util.random.RandomGenerator;
 
@@ -15,13 +14,14 @@ import java.util.random.RandomGenerator;
  * <p>命令注册表、输入读取器和输出流由外部传入。
  * 游戏通过共享的注册表完成命令识别与分派，并使用指定的输出流显示信息。
  *
- * <p>地图由相互连接的 {@link Room} 对象组成，办公室东侧设有 {@link TeleportRoom}。
+ * <p>{@link Campus} 创建本局房间和物品，维护它们的固定标识。
+ * 办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
  * 玩家输入 {@code submit} 时，由 {@link WinCondition} 检查当前位置及任务物品。
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.7.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 public class Game {
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
@@ -36,8 +36,8 @@ public class Game {
     /** 本局游戏的玩家，负责移动以及在房间和背包之间转移物品. */
     private final Player player;
 
-    /** 本局游戏的胜利条件，与校园地图中的办公室、教材及实验报告对应. */
-    private final WinCondition winCondition;
+    /** 本局游戏的校园地图，保存房间、物品及相应的胜利条件. */
+    private final Campus campus;
 
     /**
      * 使用指定的命令注册表、输入读取器和输出流创建游戏.
@@ -70,65 +70,17 @@ public class Game {
         parser = new Parser(commands, input);
         output = out;
 
-        Room outside = new Room("outside the main entrance of the university");
-        winCondition = createCampus(outside, random);
-        player = new Player("Player", outside);
+        campus = new Campus(random);
+        player = new Player("Player", campus.getStartingRoom());
     }
 
     /**
-     * 从大学正门外开始构建校园地图，设置出口、初始物品及胜利条件.
+     * 获取本局地图，供游戏状态记录和恢复时查询房间及物品.
      *
-     * <p>正门外分别通向讲堂、计算机实验室和酒吧。
-     * 从实验室向东可进入计算机管理办公室，再向东进入传送房间。
-     * 魔法饼干只会出现在讲堂、酒吧、实验室或办公室中。
-     *
-     * @param outside 玩家出发的大学正门外
-     * @param random 用于放置魔法饼干和选择传送目标的随机数生成器
-     * @return 使用本局办公室、教材和实验报告设置的胜利条件
+     * @return 当前游戏使用的校园地图
      */
-    private WinCondition createCampus(final Room outside,
-                                      final RandomGenerator random) {
-        // 先创建所有地点，使同一地点的各条路径都指向同一个房间对象。
-        Room theater = new Room("in a lecture theater");
-        Room pub = new Room("in the campus pub");
-        Room lab = new Room("in a computing lab");
-        Room office = new Room("in the computing admin office");
-
-        // 办公室是传送入口所在的房间，不作为本次传送的目标。
-        Room portal = new TeleportRoom("in a teleport room",
-                List.of(outside, theater, pub, lab), random);
-
-        // setExit 只设置单向出口，往返路径要在两个房间中分别设置。
-        outside.setExit("east", theater);
-        outside.setExit("south", lab);
-        outside.setExit("west", pub);
-
-        theater.setExit("west", outside);
-
-        pub.setExit("east", outside);
-
-        lab.setExit("north", outside);
-        lab.setExit("east", office);
-
-        office.setExit("west", lab);
-        office.setExit("east", portal);
-
-        // 地图初始化时只放置一次，玩家再次进入房间时保留原有物品。
-        final Item map = new Item("map", "A folded campus map.", 20);
-        final Item key = new Item("key", "A small brass key.", 35);
-        final Item book = new Item("book", "A programming textbook.", 650);
-        final Item report = new Item("report", "A printed lab report.", 80);
-
-        outside.addItem(map);
-        outside.addItem(key);
-        theater.addItem(book);
-        lab.addItem(report);
-
-        List<Room> candidates = List.of(theater, pub, lab, office);
-        Room cookieRoom = candidates.get(random.nextInt(candidates.size()));
-        cookieRoom.addItem(Item.createMagicCookie());
-
-        return new WinCondition(office, book, report);
+    Campus getCampus() {
+        return campus;
     }
 
     /**
@@ -137,7 +89,7 @@ public class Game {
      * @return 本局游戏的胜利条件检查结果
      */
     WinCondition.Result checkWinCondition() {
-        return winCondition.check(getPlayer());
+        return campus.getWinCondition().check(getPlayer());
     }
 
     /**
