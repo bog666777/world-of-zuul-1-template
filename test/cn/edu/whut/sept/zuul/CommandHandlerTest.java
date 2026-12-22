@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * 提交用例指定胜利条件的检查结果，核对相应提示和是否结束游戏。
  *
  * @author 彭鸿伟
- * @version 0.7.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 final class CommandHandlerTest {
 
@@ -261,7 +261,7 @@ final class CommandHandlerTest {
     }
 
     /**
-     * 验证帮助命令能够显示任务目标、负重提示及已注册的命令列表.
+     * 验证帮助命令能够显示任务目标、负重提示、存档用法及已注册的命令列表.
      */
     @Test
     void testHelpCommand() {
@@ -280,6 +280,9 @@ final class CommandHandlerTest {
         Assertions.assertTrue(result.contains("type 'submit' to win."));
         Assertions.assertTrue(result.contains("'take cookie'"));
         Assertions.assertTrue(result.contains("'eat cookie'"));
+        Assertions.assertTrue(result.contains("'save' for the default slot"));
+        Assertions.assertTrue(result.contains("'save <name>'"));
+        Assertions.assertTrue(result.contains("replaces its contents"));
         Assertions.assertTrue(result.endsWith(expected));
         Assertions.assertTrue(directions.isEmpty());
     }

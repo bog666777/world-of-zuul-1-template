@@ -7,11 +7,11 @@
  *
  * <p>{@link Parser} 使用外部传入的读取器获取玩家输入，
  * 根据共享的 {@link CommandWords} 注册表识别命令词，
- * 并将命令词及可选参数封装成 {@link Command} 对象。
+ * 将命令词及可选参数封装成 {@link Command} 对象，并记录是否还有多余参数。
  *
  * <p>游戏主循环从注册表中取得对应的 {@link CommandHandler}。
  * {@link GoHandler} 处理移动请求，{@link QuitHandler} 处理主动退出请求并显示告别信息，
- * {@link HelpHandler} 显示任务目标、负重提示及可用命令，
+ * {@link HelpHandler} 显示任务目标、负重提示、存档用法及可用命令，
  * {@link LookHandler} 显示当前位置、出口以及房间内的全部物品。
  * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件及全部物品的丢弃。
  * {@link ItemsHandler} 分别列出房间和背包中的物品及总重量，并显示玩家的负重上限。
@@ -37,6 +37,10 @@
  * <p>{@link GameSnapshot} 用固定标识记录当前位置、移动历史及各处的物品顺序，
  * 同时保存玩家姓名和负重上限。恢复前核对路线、物品归属及魔法饼干的食用状态，
  * 通过后再使用本局的房间和物品恢复进度，保留原有的出口及胜利条件。
+ *
+ * <p>{@link SaveHandler} 处理 {@code save} 命令，省略名称时保存到默认存档。
+ * 输入 {@code save lab} 可将进度保存到名为 {@code lab} 的存档。
+ * 命令带有多余参数时提示用法，避免误覆盖已有存档。保存成功或失败后均可继续游戏。
  *
  * <p>{@link GameDatabase} 提供 SQLite 数据库连接，在首次打开空数据库时建表。
  * 存档信息、房间清单、回退顺序及物品位置通过存档标识关联。

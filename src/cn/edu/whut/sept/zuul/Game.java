@@ -1,6 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
 import java.io.PrintStream;
+import java.sql.SQLException;
+import java.util.Objects;
 import java.util.Scanner;
 import java.util.random.RandomGenerator;
 
@@ -18,6 +20,7 @@ import java.util.random.RandomGenerator;
  * 办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
  * {@link GameSnapshot} 按固定标识记录游戏进度，恢复时使用本局的房间和物品。
+ * 玩家输入 {@code save} 时，由 {@link SnapshotStore} 将快照保存到指定存档。
  * 玩家输入 {@code submit} 时，由 {@link WinCondition} 检查当前位置及任务物品。
  *
  * @author Michael Kölling and David J. Barnes
@@ -25,6 +28,9 @@ import java.util.random.RandomGenerator;
  * @version 0.8.0-SNAPSHOT
  */
 public class Game {
+    /** 玩家未指定存档名时使用的默认标识. */
+    static final String DEFAULT_SLOT = "default";
+
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
     private final CommandWords commands;
 
@@ -39,6 +45,9 @@ public class Game {
 
     /** 本局游戏的校园地图，保存房间、物品及相应的胜利条件. */
     private final Campus campus;
+
+    /** 本局使用的数据库，实际读写时才打开连接. */
+    private final GameDatabase database;
 
     /**
      * 使用指定的命令注册表、输入读取器和输出流创建游戏.
@@ -67,6 +76,23 @@ public class Game {
      */
     Game(final CommandWords registry, final Scanner input,
          final PrintStream out, final RandomGenerator random) {
+        this(registry, input, out, random, new GameDatabase());
+    }
+
+    /**
+     * 使用指定的随机数生成器和数据库创建游戏，便于独立验证存档操作.
+     *
+     * @param registry 保存命令词及对应处理器的注册表
+     * @param input 用于读取玩家命令的输入读取器
+     * @param out 用于显示游戏信息及操作结果的输出流
+     * @param random 用于放置魔法饼干和选择传送目标的随机数生成器
+     * @param storage 保存游戏进度的数据库
+     * @throws NullPointerException 如果数据库为 {@code null}
+     */
+    Game(final CommandWords registry, final Scanner input,
+         final PrintStream out, final RandomGenerator random,
+         final GameDatabase storage) {
+        database = Objects.requireNonNull(storage, "storage");
         commands = registry;
         parser = new Parser(commands, input);
         output = out;
@@ -92,6 +118,18 @@ public class Game {
      */
     GameSnapshot createSnapshot() {
         return GameSnapshot.capture(campus, player);
+    }
+
+    /**
+     * 将当前进度保存到指定存档，保存过程中不改变玩家或房间的状态.
+     *
+     * @param slot 要写入的存档标识
+     * @throws IllegalArgumentException 如果标识为空白或当前游戏状态无效
+     * @throws SQLException 如果数据库访问或存档写入失败
+     */
+    void saveGame(final String slot) throws SQLException {
+        SnapshotStore store = new SnapshotStore(database, slot);
+        store.save(createSnapshot());
     }
 
     /**

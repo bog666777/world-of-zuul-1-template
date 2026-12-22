@@ -6,9 +6,10 @@ package cn.edu.whut.sept.zuul;
  * <p>{@link Parser} 用两个字符串分别表示命令词和可选参数。
  * 例如，输入 {@code go east} 时，命令词为 {@code go}，第二个单词为 {@code east}。
  * {@link #isUnknown()} 判断命令能否识别，{@link #hasSecondWord()} 判断是否带参数。
+ * {@link #hasExtraWords()} 说明参数后是否还有输入，供需要限制参数数量的处理器使用。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 public class Command {
     /** 已识别的命令词，输入为空或命令词未知时为 {@code null}. */
@@ -16,6 +17,9 @@ public class Command {
 
     /** 输入中的第二个单词，未提供时为 {@code null}. */
     private final String secondWord;
+
+    /** 第二个单词之后是否还有其他单词. */
+    private final boolean extraWords;
 
     /**
      * 使用解析器提供的命令词和第二个单词创建命令对象.
@@ -27,8 +31,21 @@ public class Command {
      * @param argument 输入中的第二个单词，未提供时为 {@code null}
      */
     public Command(final String firstWord, final String argument) {
+        this(firstWord, argument, false);
+    }
+
+    /**
+     * 记录解析结果及是否存在多余参数，不保存多余单词的内容.
+     *
+     * @param firstWord 已识别的命令词，未知命令对应 {@code null}
+     * @param argument 命令词后的第一个参数，未提供时为 {@code null}
+     * @param moreWords 第二个单词后是否仍有其他单词
+     */
+    Command(final String firstWord, final String argument,
+            final boolean moreWords) {
         commandWord = firstWord;
-        this.secondWord = argument;
+        secondWord = argument;
+        extraWords = moreWords;
     }
 
     /**
@@ -65,5 +82,14 @@ public class Command {
      */
     public boolean hasSecondWord() {
         return (secondWord != null);
+    }
+
+    /**
+     * 判断本行是否包含两个或更多参数.
+     *
+     * @return 输入中包含第三个单词时返回 {@code true}
+     */
+    boolean hasExtraWords() {
+        return extraWords;
     }
 }

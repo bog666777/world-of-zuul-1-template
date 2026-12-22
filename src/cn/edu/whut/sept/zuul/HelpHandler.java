@@ -6,7 +6,7 @@ package cn.edu.whut.sept.zuul;
  * <p>命令列表由当前游戏的注册表提供，新增命令后帮助信息会随之更新。
  *
  * @author 彭鸿伟
- * @version 0.7.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 final class HelpHandler implements CommandHandler {
 
@@ -15,7 +15,7 @@ final class HelpHandler implements CommandHandler {
     }
 
     /**
-     * 先说明任务目标、提交地点和提高负重上限的方法，再列出可用命令.
+     * 说明任务目标、提交地点、提高负重上限及保存进度的方法，再列出可用命令.
      *
      * @param command 帮助命令，忽略命令词之后的参数
      * @param game 负责显示帮助信息及可用命令列表的游戏实例
@@ -30,6 +30,11 @@ final class HelpHandler implements CommandHandler {
                 + "to check your load.");
         game.printLine("Find the magic cookie to carry more. "
                 + "Type 'take cookie', then 'eat cookie'.");
+        game.printLine("");
+        game.printLine("Type 'save' for the default slot or 'save <name>' "
+                + "for a named slot.");
+        game.printLine("Use a single word for the name. "
+                + "Saving to the same slot replaces its contents.");
         game.printLine("");
         game.printLine("Your command words are:");
         game.showCommands();
