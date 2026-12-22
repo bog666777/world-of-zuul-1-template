@@ -13,7 +13,7 @@ import java.util.Objects;
  * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Player} 维护。
  *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 public class Room {
     /** 描述当前位置的短语，不包含出口列表. */
@@ -46,6 +46,45 @@ public class Room {
      */
     public Room enter() {
         return this;
+    }
+
+    /**
+     * 检查从当前房间出发能否通过一次移动到达指定房间.
+     *
+     * <p>用于核对移动历史，只检查出口及可能的落点，不执行传送。
+     *
+     * @param destination 需要核对的目的地
+     * @return 存在通向该目的地的出口时返回 {@code true}
+     */
+    boolean canMoveTo(final Room destination) {
+        for (Room exit : exits.values()) {
+            if (exit != null && exit.canLeadTo(destination)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 判断进入当前房间是否可能到达指定地点，普通房间只会到达自身.
+     *
+     * @param destination 需要核对的目的地
+     * @return 目的地为当前房间时返回 {@code true}
+     */
+    boolean canLeadTo(final Room destination) {
+        return this == destination;
+    }
+
+    /**
+     * 按快照中的顺序替换房间物品，保留房间描述和出口.
+     *
+     * @param contents 本局地图中应放在该房间的物品
+     * @throws NullPointerException 如果列表或其中的元素为 {@code null}
+     */
+    void replaceItems(final List<Item> contents) {
+        List<Item> restored = List.copyOf(contents);
+        items.clear();
+        items.addAll(restored);
     }
 
     /**

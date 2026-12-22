@@ -17,6 +17,7 @@ import java.util.random.RandomGenerator;
  * <p>{@link Campus} 创建本局房间和物品，维护它们的固定标识。
  * 办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
+ * {@link GameSnapshot} 按固定标识记录游戏进度，恢复时使用本局的房间和物品。
  * 玩家输入 {@code submit} 时，由 {@link WinCondition} 检查当前位置及任务物品。
  *
  * @author Michael Kölling and David J. Barnes
@@ -81,6 +82,27 @@ public class Game {
      */
     Campus getCampus() {
         return campus;
+    }
+
+    /**
+     * 记录玩家状态及所有房间中的物品，保留当前游戏进度.
+     *
+     * @return 与后续操作互不影响的游戏快照
+     * @throws IllegalArgumentException 如果当前状态与校园地图不符
+     */
+    GameSnapshot createSnapshot() {
+        return GameSnapshot.capture(campus, player);
+    }
+
+    /**
+     * 将游戏恢复到快照所记录的状态，校验失败时保留原有进度.
+     *
+     * @param snapshot 要恢复的游戏快照
+     * @throws NullPointerException 如果快照为 {@code null}
+     * @throws IllegalArgumentException 如果快照与本局地图或游戏规则不符
+     */
+    void restoreSnapshot(final GameSnapshot snapshot) {
+        snapshot.restore(campus, player);
     }
 
     /**
