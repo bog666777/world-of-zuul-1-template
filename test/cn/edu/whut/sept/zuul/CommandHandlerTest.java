@@ -261,7 +261,7 @@ final class CommandHandlerTest {
     }
 
     /**
-     * 验证帮助命令能够显示任务目标、负重提示、存档用法及已注册的命令列表.
+     * 验证帮助命令显示任务目标、负重提示、存档和读档用法及已注册的命令列表.
      */
     @Test
     void testHelpCommand() {
@@ -283,6 +283,9 @@ final class CommandHandlerTest {
         Assertions.assertTrue(result.contains("'save' for the default slot"));
         Assertions.assertTrue(result.contains("'save <name>'"));
         Assertions.assertTrue(result.contains("replaces its contents"));
+        Assertions.assertTrue(result.contains("'load' for the default slot"));
+        Assertions.assertTrue(result.contains("'load <name>'"));
+        Assertions.assertTrue(result.contains("replaces unsaved progress"));
         Assertions.assertTrue(result.endsWith(expected));
         Assertions.assertTrue(directions.isEmpty());
     }

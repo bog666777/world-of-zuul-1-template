@@ -31,6 +31,7 @@ public class CommandWords {
         register("back", new BackHandler());
         register("submit", new SubmitHandler());
         register("save", new SaveHandler());
+        register("load", new LoadHandler());
     }
 
     /**

@@ -11,31 +11,20 @@ import java.sql.SQLException;
  * @author 彭鸿伟
  * @version 0.8.0-SNAPSHOT
  */
-final class SaveHandler implements CommandHandler {
+final class SaveHandler extends SlotHandler {
 
     /** 创建存档命令处理器，执行命令时使用本局游戏的数据库. */
     SaveHandler() {
     }
 
     /**
-     * 检查存档名，保存快照并向玩家显示操作结果.
+     * 保存当前快照并向玩家显示操作结果.
      *
-     * @param command 玩家输入的存档命令，可附带一个存档名
+     * @param slot 要写入的存档名
      * @param game 提供当前进度并显示保存结果的游戏实例
-     * @return 始终返回 {@code false}，继续等待下一条命令
      */
     @Override
-    public boolean execute(final Command command, final Game game) {
-        String slot = command.hasSecondWord()
-                ? command.getSecondWord() : Game.DEFAULT_SLOT;
-        if (command.hasExtraWords() || slot.isEmpty()
-                || slot.chars().anyMatch(Character::isWhitespace)
-                || slot.chars().anyMatch(Character::isISOControl)) {
-            game.printLine("Type 'save' or 'save <name>' "
-                    + "with a single word for the name.");
-            return false;
-        }
-
+    void handleSlot(final String slot, final Game game) {
         try {
             game.saveGame(slot);
             game.printLine("Game saved to slot '" + slot + "'.");
@@ -45,6 +34,5 @@ final class SaveHandler implements CommandHandler {
             game.printLine("Could not save the game. "
                     + "Check database access and try again.");
         }
-        return false;
     }
 }

@@ -3,6 +3,7 @@ package cn.edu.whut.sept.zuul;
 import java.io.PrintStream;
 import java.sql.SQLException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Scanner;
 import java.util.random.RandomGenerator;
 
@@ -20,7 +21,8 @@ import java.util.random.RandomGenerator;
  * 办公室东侧设有 {@link TeleportRoom}。
  * {@link Player} 保存玩家姓名和当前位置，负责移动及管理随身物品。
  * {@link GameSnapshot} 按固定标识记录游戏进度，恢复时使用本局的房间和物品。
- * 玩家输入 {@code save} 时，由 {@link SnapshotStore} 将快照保存到指定存档。
+ * 玩家通过 {@code save} 和 {@code load} 保存和恢复进度。
+ * {@link SnapshotStore} 负责读写快照，读档时先校验快照再恢复本局状态。
  * 玩家输入 {@code submit} 时，由 {@link WinCondition} 检查当前位置及任务物品。
  *
  * @author Michael Kölling and David J. Barnes
@@ -130,6 +132,24 @@ public class Game {
     void saveGame(final String slot) throws SQLException {
         SnapshotStore store = new SnapshotStore(database, slot);
         store.save(createSnapshot());
+    }
+
+    /**
+     * 读取指定存档，使用本局的房间和物品恢复进度.
+     *
+     * <p>读取完成后再恢复快照。存档不存在、读取失败或快照无效时，
+     * 玩家的位置、移动历史、背包及各房间的物品均保持不变。
+     *
+     * @param slot 要读取的存档标识
+     * @return 恢复成功时返回 {@code true}，存档不存在时返回 {@code false}
+     * @throws IllegalArgumentException 如果标识为空白或快照与本局游戏不符
+     * @throws SQLException 如果数据库访问失败或存档记录不一致
+     */
+    boolean loadGame(final String slot) throws SQLException {
+        SnapshotStore store = new SnapshotStore(database, slot);
+        Optional<GameSnapshot> snapshot = store.load();
+        snapshot.ifPresent(this::restoreSnapshot);
+        return snapshot.isPresent();
     }
 
     /**
