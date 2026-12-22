@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 连续输入 {@code back} 可以逐步返回起点，无需沿反向出口移动。
  *
  * @author 彭鸿伟
- * @version 0.5.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 final class BackHandler implements CommandHandler {
 
@@ -16,7 +16,7 @@ final class BackHandler implements CommandHandler {
     }
 
     /**
-     * 检查参数并尝试回退，成功后显示所在房间的描述和出口.
+     * 检查参数并尝试回退，成功后显示所在房间并按设置列出物品.
      *
      * <p>输入多余参数或没有可用的移动记录时，保留当前位置及移动历史。
      *
@@ -35,7 +35,7 @@ final class BackHandler implements CommandHandler {
         if (previousRoom == null) {
             game.printLine("There is no previous room.");
         } else {
-            game.printLine(previousRoom.getLongDescription());
+            game.showArrival(previousRoom);
         }
         return false;
     }

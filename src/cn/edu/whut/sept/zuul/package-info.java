@@ -11,7 +11,7 @@
  *
  * <p>游戏主循环从注册表中取得对应的 {@link CommandHandler}。
  * {@link GoHandler} 处理移动请求，{@link QuitHandler} 处理主动退出请求并显示告别信息，
- * {@link HelpHandler} 显示任务目标、负重提示、存档用法及可用命令，
+ * {@link HelpHandler} 显示任务目标、负重提示、存档用法、用户设置及可用命令，
  * {@link LookHandler} 显示当前位置、出口以及房间内的全部物品。
  * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件及全部物品的丢弃。
  * {@link ItemsHandler} 分别列出房间和背包中的物品及总重量，并显示玩家的负重上限。
@@ -54,6 +54,11 @@
  * <p>{@link UserSettings} 记录新游戏使用的玩家姓名及自动查看物品的开关状态。
  * {@link SettingsStore} 从用户设置表读取这两项设置，分别保存各自的修改。
  * 缺失或无效的设置项使用默认值，其他设置和游戏存档保持不变。
+ * {@link NameHandler} 处理 {@code name} 命令，修改当前玩家姓名及新游戏的默认姓名。
+ * {@link AutoLookHandler} 处理 {@code autolook on} 和 {@code autolook off}。
+ * 开启后，移动、传送、回退或读档成功时自动显示实际到达房间中的物品。
+ * {@link SettingsHandler} 处理 {@code settings} 命令，显示当前姓名、默认姓名及开关状态。
+ * 读档恢复存档中的姓名，保留用户设置。
  *
  * <p>玩家输入 {@code submit} 时，{@link SubmitHandler} 调用游戏的胜利条件检查方法。
  * {@link WinCondition} 检查玩家是否在计算机管理办公室同时携带教材和实验报告。

@@ -32,6 +32,9 @@ public class CommandWords {
         register("submit", new SubmitHandler());
         register("save", new SaveHandler());
         register("load", new LoadHandler());
+        register("name", new NameHandler());
+        register("autolook", new AutoLookHandler());
+        register("settings", new SettingsHandler());
     }
 
     /**

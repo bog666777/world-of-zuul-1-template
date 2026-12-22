@@ -8,10 +8,10 @@ import java.util.Scanner;
  *
  * <p>程序启动时创建命令注册表和输入读取器，
  * 通过构造方法将注册表、输入读取器及输出流传入 {@link Game}。
- * 游戏运行期间使用传入的对象完成命令识别及玩家交互。
+ * 进入主循环前读取用户设置，数据库不存在时使用默认设置。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 public final class Main {
 
@@ -36,6 +36,7 @@ public final class Main {
 
         // 将运行环境提供的输入输出对象传入游戏。
         Game game = new Game(commands, reader, System.out);
+        game.loadSettings();
         game.play();
     }
 }

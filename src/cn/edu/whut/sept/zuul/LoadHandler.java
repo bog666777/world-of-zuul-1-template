@@ -6,7 +6,7 @@ import java.sql.SQLException;
  * 处理 {@code load} 命令，从默认存档或指定名称的存档恢复游戏进度.
  *
  * <p>例如，输入 {@code load lab} 可恢复先前用 {@code save lab} 保存的进度。
- * 恢复成功后显示所在房间及出口，玩家可沿存档中的移动历史继续回退。
+ * 恢复成功后显示所在房间及出口，按当前设置列出物品，保留存档中的移动历史。
  *
  * @author 彭鸿伟
  * @version 0.8.0-SNAPSHOT
@@ -40,6 +40,6 @@ final class LoadHandler extends SlotHandler {
             return;
         }
         game.printLine("Game loaded from slot '" + slot + "'.");
-        game.printLine(game.getCurrentRoom().getLongDescription());
+        game.showArrival(game.getCurrentRoom());
     }
 }

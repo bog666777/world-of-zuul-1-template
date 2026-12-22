@@ -15,7 +15,7 @@ final class HelpHandler implements CommandHandler {
     }
 
     /**
-     * 说明任务目标、提交地点、提高负重上限及保存与恢复进度的方法，再列出可用命令.
+     * 说明任务目标、负重限制、存取进度和用户设置，再列出可用命令.
      *
      * @param command 帮助命令，忽略命令词之后的参数
      * @param game 负责显示帮助信息及可用命令列表的游戏实例
@@ -40,6 +40,13 @@ final class HelpHandler implements CommandHandler {
                 + "for a named slot.");
         game.printLine("Loading replaces unsaved progress. "
                 + "Save first to keep it.");
+        game.printLine("");
+        game.printLine("Type 'name <player>' to set a one-word name "
+                + "for this game and new games.");
+        game.printLine("Type 'autolook on' or 'autolook off' to show "
+                + "or hide room items after 'go', 'back' or 'load'.");
+        game.printLine("Use 'settings' to check your current name, "
+                + "default name and auto-look setting.");
         game.printLine("");
         game.printLine("Your command words are:");
         game.showCommands();

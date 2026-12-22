@@ -114,6 +114,15 @@ final class GameDatabase {
     }
 
     /**
+     * 判断数据库文件是否尚未创建，避免启动游戏时为读取默认设置而建库.
+     *
+     * @return 仅在确认文件不存在时返回 {@code true}
+     */
+    boolean isMissing() {
+        return Files.notExists(file);
+    }
+
+    /**
      * 打开一个独立连接，必要时创建父目录和数据库表.
      *
      * <p>仅初始化空数据库。遇到其他应用的数据库或无法识别的表结构版本时，

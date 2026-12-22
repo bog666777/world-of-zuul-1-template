@@ -151,6 +151,17 @@ public final class Player {
     }
 
     /**
+     * 使用用户设置中的姓名为当前玩家改名，保留位置、历史及背包状态.
+     *
+     * @param playerName 玩家指定的新姓名
+     * @throws NullPointerException 如果姓名为 {@code null}
+     * @throws IllegalArgumentException 如果姓名为空白或包含控制字符
+     */
+    void rename(final String playerName) {
+        name = UserSettings.normalizePlayerName(playerName);
+    }
+
+    /**
      * 获取玩家当前所在的房间.
      *
      * @return 玩家当前所在的房间
