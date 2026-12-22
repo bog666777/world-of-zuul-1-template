@@ -261,6 +261,38 @@ final class SnapshotStore {
                 history, inventory, rooms));
     }
 
+    /** 处理查询结果中的当前一行，游标由查询方法移动. */
+    @FunctionalInterface
+    private interface RowReader {
+        /**
+         * 将当前行的内容读入快照所需的集合.
+         *
+         * @param row 已定位到当前记录的结果集
+         * @throws SQLException 如果读取失败或记录无效
+         */
+        void read(ResultSet row) throws SQLException;
+    }
+
+    /**
+     * 在当前事务中查询指定存档的多条记录，按查询顺序逐行处理.
+     *
+     * @param connection 当前连接
+     * @param sql 仅以存档标识为参数的查询语句
+     * @param reader 负责读取和检查每行数据的操作
+     * @throws SQLException 如果查询失败或记录无效
+     */
+    private void forEachRow(final Connection connection, final String sql,
+                            final RowReader reader) throws SQLException {
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
+            query.setString(1, slot);
+            try (ResultSet rows = query.executeQuery()) {
+                while (rows.next()) {
+                    reader.read(rows);
+                }
+            }
+        }
+    }
+
     /**
      * 先读取房间清单，为每个房间建立空列表，避免遗漏没有物品的房间.
      *
@@ -272,14 +304,8 @@ final class SnapshotStore {
             throws SQLException {
         String sql = "SELECT room_id FROM saved_room WHERE slot = ?";
         Map<String, List<String>> rooms = new HashMap<>();
-        try (PreparedStatement query = connection.prepareStatement(sql)) {
-            query.setString(1, slot);
-            try (ResultSet rows = query.executeQuery()) {
-                while (rows.next()) {
-                    rooms.put(rows.getString("room_id"), new ArrayList<>());
-                }
-            }
-        }
+        forEachRow(connection, sql, row ->
+                rooms.put(row.getString("room_id"), new ArrayList<>()));
         return rooms;
     }
 
@@ -297,19 +323,14 @@ final class SnapshotStore {
         String sql = "SELECT position, room_id FROM room_history "
                 + "WHERE slot = ? ORDER BY position";
         List<String> history = new ArrayList<>();
-        try (PreparedStatement query = connection.prepareStatement(sql)) {
-            query.setString(1, slot);
-            try (ResultSet rows = query.executeQuery()) {
-                while (rows.next()) {
-                    String room = rows.getString("room_id");
-                    if (!roomIds.contains(room)
-                            || rows.getLong("position") != history.size()) {
-                        throw new SQLException("Invalid saved history.");
-                    }
-                    history.add(room);
-                }
+        forEachRow(connection, sql, row -> {
+            String room = row.getString("room_id");
+            if (!roomIds.contains(room)
+                    || row.getLong("position") != history.size()) {
+                throw new SQLException("Invalid saved history.");
             }
-        }
+            history.add(room);
+        });
         return history;
     }
 
@@ -327,21 +348,14 @@ final class SnapshotStore {
         String sql = "SELECT room_id, position, item_id FROM item_location "
                 + "WHERE slot = ? ORDER BY room_id, position";
         List<String> inventory = new ArrayList<>();
-        try (PreparedStatement query = connection.prepareStatement(sql)) {
-            query.setString(1, slot);
-            try (ResultSet rows = query.executeQuery()) {
-                while (rows.next()) {
-                    String room = rows.getString("room_id");
-                    List<String> items = room == null
-                            ? inventory : rooms.get(room);
-                    if (items == null
-                            || rows.getLong("position") != items.size()) {
-                        throw new SQLException("Invalid saved item order.");
-                    }
-                    items.add(rows.getString("item_id"));
-                }
+        forEachRow(connection, sql, row -> {
+            String room = row.getString("room_id");
+            List<String> items = room == null ? inventory : rooms.get(room);
+            if (items == null || row.getLong("position") != items.size()) {
+                throw new SQLException("Invalid saved item order.");
             }
-        }
+            items.add(row.getString("item_id"));
+        });
         return inventory;
     }
 }
