@@ -6,3 +6,9 @@
 # 忽略以下文件
 *.iml
 .DS_Store
+
+# 游戏存档及用户设置的 SQLite 数据库和辅助文件
+/data/*.db
+/data/*.db-journal
+/data/*.db-wal
+/data/*.db-shm

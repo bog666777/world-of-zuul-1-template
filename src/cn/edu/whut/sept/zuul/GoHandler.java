@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * {@link Player} 负责更新位置，处理器在发生传送时额外显示提示。
  *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 final class GoHandler implements CommandHandler {
 
@@ -16,7 +16,7 @@ final class GoHandler implements CommandHandler {
     }
 
     /**
-     * 尝试沿命令指定的方向移动，成功后显示实际到达房间的描述和出口.
+     * 尝试沿命令指定的方向移动，成功后显示实际到达的房间并按设置列出物品.
      *
      * @param command 移动命令，第二个单词为移动方向
      * @param game 转交移动请求并显示移动结果的游戏实例
@@ -40,7 +40,7 @@ final class GoHandler implements CommandHandler {
             if (entrance != null && entrance != destination) {
                 game.printLine("You have been teleported!");
             }
-            game.printLine(destination.getLongDescription());
+            game.showArrival(destination);
         }
 
         return false;

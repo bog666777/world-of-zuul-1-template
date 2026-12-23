@@ -9,15 +9,20 @@ import org.junit.jupiter.api.Test;
  * 对 {@link Parser} 类的命令解析功能进行单元测试.
  *
  * <p>通过构造方法传入命令注册表及包含测试数据的输入读取器，
- * 验证不同输入情况下命令词与参数的解析结果。
+ * 验证命令词与参数的解析结果，以及解析器能否识别多余参数。
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 final class ParserTest {
 
     /** 用于识别合法命令词的命令注册表. */
-    private final CommandWords commands = new CommandWords();
+    private final CommandWords commands;
+
+    /** 为每个解析测试创建独立的命令注册表. */
+    ParserTest() {
+        commands = new CommandWords();
+    }
 
     /**
      * 验证带有方向参数的移动命令能够被正确解析.
@@ -31,6 +36,7 @@ final class ParserTest {
             Assertions.assertEquals("go", command.getCommandWord());
             Assertions.assertEquals("east", command.getSecondWord());
             Assertions.assertFalse(command.isUnknown());
+            Assertions.assertFalse(command.hasExtraWords());
             Assertions.assertTrue(command.hasSecondWord());
         }
     }
@@ -49,11 +55,30 @@ final class ParserTest {
             Assertions.assertNull(first.getSecondWord());
             Assertions.assertFalse(first.isUnknown());
             Assertions.assertFalse(first.hasSecondWord());
+            Assertions.assertFalse(first.hasExtraWords());
 
             Command second = parser.getCommand();
 
             Assertions.assertEquals("go", second.getCommandWord());
             Assertions.assertEquals("west", second.getSecondWord());
+        }
+    }
+
+    /** 验证多余参数只影响当前行，下一条命令仍能正常解析. */
+    @Test
+    void testExtraWordsOnOneLine() {
+        String lines = "save  Lab  extra  words\nload\tLab  \n";
+        try (Scanner input = new Scanner(lines)) {
+            Parser parser = new Parser(commands, input);
+            Command save = parser.getCommand();
+            Assertions.assertEquals("save", save.getCommandWord());
+            Assertions.assertEquals("Lab", save.getSecondWord());
+            Assertions.assertTrue(save.hasExtraWords());
+
+            Command load = parser.getCommand();
+            Assertions.assertEquals("load", load.getCommandWord());
+            Assertions.assertEquals("Lab", load.getSecondWord());
+            Assertions.assertFalse(load.hasExtraWords());
         }
     }
 

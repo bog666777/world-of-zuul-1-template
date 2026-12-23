@@ -12,7 +12,7 @@ import java.util.random.RandomGenerator;
  * 只有调用 {@link #enter()} 时才选择目标，查看房间描述或查询出口不会触发传送。
  *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 public final class TeleportRoom extends Room {
     /** 可供选择的普通房间，按首次出现的顺序保存. */
@@ -45,6 +45,17 @@ public final class TeleportRoom extends Room {
             throw new IllegalArgumentException(
                     "A teleport room cannot be a destination.");
         }
+    }
+
+    /**
+     * 检查历史中的目的地是否为候选房间，保留下一次传送的随机选择.
+     *
+     * @param destination 需要核对的目的地
+     * @return 目的地属于传送目标范围时返回 {@code true}
+     */
+    @Override
+    boolean canLeadTo(final Room destination) {
+        return destinations.contains(destination);
     }
 
     /**

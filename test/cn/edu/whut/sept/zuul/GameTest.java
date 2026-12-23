@@ -20,12 +20,12 @@ import org.junit.jupiter.api.Test;
  * 依次指定随机选择的结果，检查魔法饼干的放置、传送目标及重访房间时的物品状态。
  *
  * <p>通过 {@link Game#play()} 读取模拟输入，验证提交失败后能继续游戏，
- * 并区分成功提交和主动退出两种结局。
+ * 并区分成功提交和主动退出两种结局。使用临时数据库验证读档后仍能通关。
  *
  * @author 彭鸿伟
- * @version 0.7.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
-final class GameTest {
+final class GameTest extends DatabaseTestSupport {
 
     /** 放置饼干和传送各有四个候选房间，两组房间的范围不同. */
     private static final int ROOM_COUNT = 4;
@@ -257,7 +257,8 @@ final class GameTest {
                      buffer, true, StandardCharsets.UTF_8)) {
             // 将饼干放在讲堂，若进入传送房间则传送回讲堂。
             Game session = new Game(new CommandWords(), reader, stream,
-                    controlledRandom(0, 1));
+                    controlledRandom(0, 1), getDatabase());
+            session.loadSettings();
             session.play();
 
             Assertions.assertEquals(expected, session.checkWinCondition());
@@ -310,5 +311,42 @@ final class GameTest {
         Assertions.assertTrue(log.endsWith("> Thank you for playing.  "
                 + "Good bye.\n"));
         Assertions.assertFalse(log.contains("You win!"));
+    }
+
+    /** 验证存档中的魔法饼干可以在新一局中食用，并可继续收集物品直至获胜. */
+    @Test
+    void testLoadBeforeEatingCookie() {
+        String first = playUntilEnd(WinCondition.Result.WRONG_ROOM,
+                "go east", "take cookie", "save", "quit");
+        Assertions.assertTrue(first.contains("Game saved to slot 'default'."));
+
+        String next = playUntilEnd(WinCondition.Result.READY,
+                "load", "eat cookie", "take book", "back",
+                "go south", "take report", "go east", "submit");
+        Assertions.assertTrue(next.contains("You eat the magic cookie. "
+                + "Your carrying limit is now 1000 g."));
+        Assertions.assertTrue(next.endsWith(
+                "> You submit the book and the report. You win!\n"));
+    }
+
+    /** 验证读档恢复传送目的地和负重状态，回退一次即可返回办公室提交任务. */
+    @Test
+    void testWinAfterLoadingTeleport() {
+        String first = playUntilEnd(WinCondition.Result.WRONG_ROOM,
+                TO_OFFICE, "autolook on", "go east", "save trip", "quit");
+        String theater = "You are in a lecture theater.\nExits: west\n"
+                + "There are no items here.\n";
+        Assertions.assertTrue(first.contains("You have been teleported!\n"
+                + theater + "> Game saved to slot 'trip'."));
+
+        String next = playUntilEnd(WinCondition.Result.READY,
+                "load trip", "items", "back", "submit");
+        Assertions.assertTrue(next.contains("Game loaded from slot 'trip'.\n"
+                + theater + "> Room items:"));
+        Assertions.assertFalse(next.contains("You have been teleported!"));
+        Assertions.assertTrue(next.contains(
+                "Backpack total: 730 g (limit: 1000 g)"));
+        Assertions.assertTrue(next.endsWith(
+                "> You submit the book and the report. You win!\n"));
     }
 }

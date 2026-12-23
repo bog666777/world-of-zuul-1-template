@@ -17,7 +17,7 @@ import java.util.Objects;
  * 背包按拾取顺序保存物品，只限制总重量，不限制件数。
  *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 0.8.0-SNAPSHOT
  */
 public final class Player {
 
@@ -42,13 +42,13 @@ public final class Player {
     }
 
     /** 食用一块魔法饼干可增加的负重，单位为克. */
-    private static final int COOKIE_BONUS = 300;
+    static final int COOKIE_BONUS = 300;
 
     /** 默认负重上限，单位为克. */
-    private static final int DEFAULT_MAX_WEIGHT = 700;
+    static final int DEFAULT_MAX_WEIGHT = 700;
 
     /** 去除首尾空白后的玩家姓名. */
-    private final String name;
+    private String name;
 
     /** 玩家当前所在的房间，也是下一次移动的起点. */
     private Room currentRoom;
@@ -85,25 +85,80 @@ public final class Player {
      */
     public Player(final String playerName, final Room startingRoom,
                   final int limitInGrams) {
-        name = Objects.requireNonNull(playerName, "playerName").strip();
-        if (name.isEmpty()) {
+        restoreState(playerName, startingRoom, limitInGrams,
+                List.of(), List.of());
+    }
+
+    /**
+     * 设置玩家初始状态或恢复已核对过房间和物品归属的快照.
+     *
+     * <p>先检查所有参数，再替换玩家状态。历史按栈顶到栈底的顺序恢复，
+     * 背包保留原有顺序，恢复过程不会触发移动、拾取或食用操作。
+     *
+     * @param playerName 玩家姓名
+     * @param location 玩家所在的房间
+     * @param limitInGrams 负重上限，单位为克
+     * @param history 下一次回退的房间排在最前的移动历史
+     * @param carried 按拾取顺序排列的背包物品
+     * @throws NullPointerException 如果参数或列表元素为 {@code null}
+     * @throws IllegalArgumentException 如果姓名为空白、负重上限为负或背包超重
+     */
+    void restoreState(final String playerName, final Room location,
+                      final int limitInGrams, final List<Room> history,
+                      final List<Item> carried) {
+        String newName = Objects.requireNonNull(
+                playerName, "playerName").strip();
+        if (newName.isEmpty()) {
             throw new IllegalArgumentException("A player needs a name.");
         }
-        currentRoom = Objects.requireNonNull(startingRoom, "startingRoom");
+        Objects.requireNonNull(location, "location");
         if (limitInGrams < 0) {
             throw new IllegalArgumentException(
                     "The weight limit cannot be negative.");
         }
+        List<Room> route = List.copyOf(history);
+        List<Item> contents = List.copyOf(carried);
+        long weight = contents.stream().mapToLong(Item::getWeightInGrams).sum();
+        if (weight > limitInGrams) {
+            throw new IllegalArgumentException("Overloaded backpack.");
+        }
+
+        name = newName;
+        currentRoom = location;
         maxWeightInGrams = limitInGrams;
+        roomHistory.clear();
+        roomHistory.addAll(route);
+        inventory.clear();
+        inventory.addAll(contents);
+    }
+
+    /**
+     * 获取依次执行 {@code back} 时将返回的房间.
+     *
+     * @return 按回退顺序排列的只读副本，保留重复经过的房间
+     */
+    List<Room> getRoomHistory() {
+        return List.copyOf(roomHistory);
     }
 
     /**
      * 获取玩家的姓名.
      *
-     * @return 创建玩家时指定的姓名，已去除首尾空白
+     * @return 当前玩家的姓名，已去除首尾空白
      */
     public String getName() {
         return name;
+    }
+
+    /**
+     * 使用用户设置中的姓名为当前玩家改名，保留位置、历史及背包状态.
+     *
+     * @param playerName 玩家指定的新姓名
+     * @throws NullPointerException 如果姓名为 {@code null}
+     * @throws IllegalArgumentException 如果姓名为空白或包含控制字符
+     */
+    void rename(final String playerName) {
+        name = UserSettings.normalizePlayerName(playerName);
     }
 
     /**
