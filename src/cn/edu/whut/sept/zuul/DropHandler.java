@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 处理 {@code drop} 命令，将指定物品或全部随身物品放到当前房间.
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class DropHandler implements CommandHandler {
 
@@ -15,7 +15,7 @@ final class DropHandler implements CommandHandler {
     /**
      * 检查丢弃命令的参数，交给玩家转移物品并显示结果.
      *
-     * @param command 丢弃命令，第二个单词为物品名称或 {@code all}
+     * @param command 丢弃命令，只接受一个物品名称或 {@code all}
      * @param game 提供当前玩家并显示丢弃结果的游戏实例
      * @return 始终返回 {@code false}，处理完命令后继续游戏
      */
@@ -23,6 +23,10 @@ final class DropHandler implements CommandHandler {
     public boolean execute(final Command command, final Game game) {
         if (!command.hasSecondWord()) {
             game.printLine("Drop what?");
+            return false;
+        }
+        if (command.hasExtraWords()) {
+            game.printLine("Type 'drop <item>' or 'drop all'.");
             return false;
         }
 

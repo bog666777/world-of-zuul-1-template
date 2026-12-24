@@ -17,10 +17,11 @@ import org.junit.jupiter.api.Test;
  *
  * <p>记录命令执行过程中的输出，验证各命令的参数检查、执行结果及返回值。
  * 普通移动用例模拟目标房间，传送用例通过实际移动核对提示和到达位置。
+ * 对带多余参数的移动及物品命令，检查用法提示和执行前后的游戏状态。
  * 提交用例指定胜利条件的检查结果，核对相应提示和是否结束游戏。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class CommandHandlerTest {
 
@@ -337,6 +338,87 @@ final class CommandHandlerTest {
         Assertions.assertTrue(testPlayer.getItems().isEmpty());
     }
 
+    /**
+     * 解析带多余参数的输入，核对处理器给出用法提示且游戏仍可继续.
+     *
+     * @param line 玩家输入的一整行命令
+     */
+    private void assertExtraWordsRejected(final String line) {
+        buffer.reset();
+        try (Scanner reader = new Scanner(line)) {
+            Command command = new Parser(commands, reader).getCommand();
+            Assertions.assertTrue(command.hasExtraWords(), line);
+            String word = command.getCommandWord();
+            CommandHandler handler = commands.getHandler(word);
+            Assertions.assertNotNull(handler, line);
+            Assertions.assertFalse(handler.execute(command, game), line);
+            String usage = "Type '" + word + " ";
+            Assertions.assertTrue(getOutput().startsWith(usage), line);
+        }
+    }
+
+    /** 验证移动命令带多余参数时不请求移动，也不增加回退记录. */
+    @Test
+    void testGoWithExtraWords() {
+        destination = new Room("in a lecture theater");
+        assertExtraWordsRejected("go east now");
+        Assertions.assertTrue(directions.isEmpty());
+        Assertions.assertSame(room, testPlayer.getCurrentRoom());
+        Assertions.assertNull(testPlayer.tryGoBack());
+    }
+
+    /**
+     * 按顺序在测试房间放置地图和钥匙.
+     *
+     * @return 可用于比较物品归属和顺序的初始清单
+     */
+    private List<Item> placeMapAndKey() {
+        final Item map = new Item("map", "A map.", 20);
+        final Item key = new Item("key", "A key.", 35);
+        room.addItem(map);
+        room.addItem(key);
+        return List.of(map, key);
+    }
+
+    /** 验证一次输入多件物品时不拾取第一件，房间内的物品顺序保持不变. */
+    @Test
+    void testTakeWithExtraWords() {
+        List<Item> initial = placeMapAndKey();
+        assertExtraWordsRejected("take map and key");
+        Assertions.assertEquals(initial, room.getItems());
+        Assertions.assertTrue(testPlayer.getItems().isEmpty());
+        Assertions.assertEquals(0, testPlayer.getCarriedWeightInGrams());
+    }
+
+    /** 验证丢弃单件或全部物品时多余参数不会改变物品归属及背包负重. */
+    @Test
+    void testDropWithExtraWords() {
+        List<Item> initial = placeMapAndKey();
+        testPlayer.takeItem("map");
+        testPlayer.takeItem("key");
+        int weight = testPlayer.getCarriedWeightInGrams();
+        for (String line : List.of("drop all except key", "drop key now")) {
+            assertExtraWordsRejected(line);
+            Assertions.assertEquals(initial, testPlayer.getItems());
+            Assertions.assertTrue(room.getItems().isEmpty());
+            Assertions.assertEquals(weight,
+                    testPlayer.getCarriedWeightInGrams());
+        }
+    }
+
+    /** 验证带多余参数的食用命令保留饼干及原有负重上限. */
+    @Test
+    void testEatWithExtraWords() {
+        Item cookie = Item.createMagicCookie();
+        room.addItem(cookie);
+        testPlayer.takeItem("cookie");
+        assertExtraWordsRejected("eat cookie later");
+        Assertions.assertEquals(List.of(cookie), testPlayer.getItems());
+        Assertions.assertEquals(cookie.getWeightInGrams(),
+                testPlayer.getCarriedWeightInGrams());
+        Assertions.assertEquals(LIMIT, testPlayer.getMaxWeightInGrams());
+    }
+
     /** 验证需要物品名称的命令缺少参数时提示正确用法. */
     @Test
     void testMissingArguments() {
@@ -366,16 +448,13 @@ final class CommandHandlerTest {
     /** 验证全部丢弃成功后再次执行命令时提示背包为空. */
     @Test
     void testDropAll() {
-        final Item map = new Item("map", "A map.", 20);
-        final Item key = new Item("key", "A key.", 35);
-        room.addItem(map);
-        room.addItem(key);
+        List<Item> initial = placeMapAndKey();
         testPlayer.takeItem("map");
         testPlayer.takeItem("key");
 
         assertReply("drop", "all", "You drop all your items.");
         assertReply("drop", "all", "Your backpack is empty.");
-        Assertions.assertEquals(List.of(map, key), room.getItems());
+        Assertions.assertEquals(initial, room.getItems());
         Assertions.assertTrue(testPlayer.getItems().isEmpty());
     }
 

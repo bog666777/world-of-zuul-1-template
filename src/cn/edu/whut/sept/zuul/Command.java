@@ -9,7 +9,7 @@ package cn.edu.whut.sept.zuul;
  * {@link #hasExtraWords()} 说明参数后是否还有输入，供需要限制参数数量的处理器使用。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 public class Command {
     /** 已识别的命令词，输入为空或命令词未知时为 {@code null}. */
@@ -91,5 +91,20 @@ public class Command {
      */
     boolean hasExtraWords() {
         return extraWords;
+    }
+
+    /**
+     * 检查命令是否只带一个可用作玩家姓名或存档名的参数.
+     *
+     * <p>拒绝空白、控制字符和零宽空格。不删除名称中的字符，
+     * 避免将粘贴的名称误认为另一个已有存档的名称。
+     *
+     * @return 名称非空且通过检查时返回 {@code true}
+     */
+    boolean hasValidNameArgument() {
+        return !extraWords && secondWord != null && !secondWord.isEmpty()
+                && secondWord.codePoints().noneMatch(c ->
+                        Character.isWhitespace(c) || Character.isSpaceChar(c)
+                        || Character.isISOControl(c) || c == '\u200B');
     }
 }

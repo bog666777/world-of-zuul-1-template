@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * {@link Player} 负责更新位置，处理器在发生传送时额外显示提示。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class GoHandler implements CommandHandler {
 
@@ -18,7 +18,7 @@ final class GoHandler implements CommandHandler {
     /**
      * 尝试沿命令指定的方向移动，成功后显示实际到达的房间并按设置列出物品.
      *
-     * @param command 移动命令，第二个单词为移动方向
+     * @param command 移动命令，只接受一个方向
      * @param game 转交移动请求并显示移动结果的游戏实例
      * @return 始终返回 {@code false}，移动结束后继续等待输入
      */
@@ -27,6 +27,10 @@ final class GoHandler implements CommandHandler {
         if (!command.hasSecondWord()) {
             // 方向缺失时保留当前位置，下一行仍作为一条新命令读取。
             game.printLine("Go where?");
+            return false;
+        }
+        if (command.hasExtraWords()) {
+            game.printLine("Type 'go <direction>'.");
             return false;
         }
 
