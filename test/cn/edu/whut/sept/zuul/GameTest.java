@@ -20,10 +20,10 @@ import org.junit.jupiter.api.Test;
  * 依次指定随机选择的结果，检查魔法饼干的放置、传送目标及重访房间时的物品状态。
  *
  * <p>通过 {@link Game#play()} 读取模拟输入，验证提交失败后能继续游戏，
- * 并区分成功提交和主动退出两种结局。使用临时数据库验证读档后仍能通关。
+ * 区分成功提交、主动退出和输入结束，使用临时数据库验证读档后仍能通关。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class GameTest extends DatabaseTestSupport {
 
@@ -251,10 +251,26 @@ final class GameTest extends DatabaseTestSupport {
     private String playUntilEnd(final WinCondition.Result expected,
                                 final String... actions) {
         String script = String.join("\n", actions) + "\nlook\n";
+        try (Scanner reader = new Scanner(script)) {
+            String log = playSession(reader, expected);
+            Assertions.assertTrue(reader.hasNextLine());
+            Assertions.assertEquals("look", reader.nextLine());
+            return log;
+        }
+    }
+
+    /**
+     * 运行一局游戏，保留输入读取器供调用方检查未消费的内容.
+     *
+     * @param reader 本局的模拟输入
+     * @param expected 游戏结束时的任务状态
+     * @return 统一换行格式后的完整输出
+     */
+    private String playSession(final Scanner reader,
+                               final WinCondition.Result expected) {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        try (Scanner reader = new Scanner(script);
-             PrintStream stream = new PrintStream(
-                     buffer, true, StandardCharsets.UTF_8)) {
+        try (PrintStream stream = new PrintStream(
+                buffer, true, StandardCharsets.UTF_8)) {
             // 将饼干放在讲堂，若进入传送房间则传送回讲堂。
             Game session = new Game(new CommandWords(), reader, stream,
                     controlledRandom(0, 1), getDatabase());
@@ -262,10 +278,52 @@ final class GameTest extends DatabaseTestSupport {
             session.play();
 
             Assertions.assertEquals(expected, session.checkWinCondition());
-            Assertions.assertTrue(reader.hasNextLine());
-            Assertions.assertEquals("look", reader.nextLine());
         }
         return buffer.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+    }
+
+    /**
+     * 让游戏在输入耗尽时结束，检查没有触发主动退出或胜利提示.
+     *
+     * @param script 不含退出命令的输入
+     * @return 本局的控制台输出
+     */
+    private String playToEndOfInput(final String script) {
+        try (Scanner reader = new Scanner(script)) {
+            String log = playSession(reader, WinCondition.Result.WRONG_ROOM);
+            Assertions.assertFalse(reader.hasNextLine());
+            Assertions.assertFalse(log.contains("Good bye."));
+            Assertions.assertFalse(log.contains("You win!"));
+            return log;
+        }
+    }
+
+    /** 验证首次显示提示符时输入已结束，游戏正常返回且没有误报未知命令. */
+    @Test
+    void testEmptyInputEndsGame() {
+        String log = playToEndOfInput("");
+        Assertions.assertTrue(log.endsWith("> \n"));
+        Assertions.assertFalse(log.contains("I don't know what you mean"));
+    }
+
+    /** 验证空行仍按未知命令处理，再次等待输入时才结束游戏. */
+    @Test
+    void testEndOfInputAfterBlankLine() {
+        String log = playToEndOfInput("\n");
+        Assertions.assertTrue(log.endsWith(
+                "> I don't know what you mean...\n> \n"));
+    }
+
+    /** 验证末行没有换行符时仍能保存游戏，下次启动后能读回背包中的钥匙. */
+    @Test
+    void testEndOfInputAfterSave() {
+        String log = playToEndOfInput("take key\nsave end");
+        Assertions.assertTrue(log.contains("Game saved to slot 'end'."));
+        String next = playUntilEnd(WinCondition.Result.WRONG_ROOM,
+                "load end", "items", "quit");
+        Assertions.assertTrue(next.contains("Game loaded from slot 'end'."));
+        Assertions.assertTrue(next.contains("Backpack items:\n- key (35 g)\n"
+                + "Backpack total: 35 g (limit: 700 g)"));
     }
 
     /** 验证初始负重上限不足以同时携带教材和报告，提交失败后仍能退出. */

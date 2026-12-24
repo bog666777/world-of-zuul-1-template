@@ -18,9 +18,10 @@ import org.junit.jupiter.api.Test;
  *
  * <p>通过实际的命令解析器和注册表执行命令。每个用例使用独立的临时数据库，
  * 同一个用例中的多局游戏共享已保存的进度和设置。
+ * 核对不同中文存档之间的隔离，以及名称含隐藏空格时的处理结果。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class PersistenceCommandTest extends DatabaseTestSupport {
 
@@ -115,6 +116,69 @@ final class PersistenceCommandTest extends DatabaseTestSupport {
         assertSettings("Player", "Player", "off");
         assertSnapshotEquals(before, game.createSnapshot());
         Assertions.assertTrue(getDatabase().isMissing());
+    }
+
+    /** 验证重启后能读回中文姓名，并按中文存档名分别恢复正门和酒吧的进度. */
+    @Test
+    void testChineseSlotsAfterRestart() {
+        run("name 小林");
+        GameSnapshot entrance = game.createSnapshot();
+        run("save 春天");
+        run("go west");
+        GameSnapshot pub = game.createSnapshot();
+        run("save 秋天");
+        Assertions.assertNotEquals(entrance.getCurrentRoomId(),
+                pub.getCurrentRoomId());
+
+        startGame();
+        assertSettings("小林", "小林", "off");
+        run("go east");
+        run("load 春天");
+        assertSnapshotEquals(entrance, game.createSnapshot());
+        run("load 秋天");
+        assertSnapshotEquals(pub, game.createSnapshot());
+    }
+
+    /** 验证不换行空格和零宽空格不会被写入当前姓名或新游戏的默认姓名. */
+    @Test
+    void testHiddenSpacesInPlayerName() {
+        run("name Lin");
+        for (String name : List.of("\u00a0", "\u200b", "A\u00a0", "A\u200b")) {
+            String reply = run("name " + name);
+            Assertions.assertTrue(reply.startsWith("Type 'name "));
+            assertSettings("Lin", "Lin", "off");
+        }
+        startGame();
+        assertSettings("Lin", "Lin", "off");
+    }
+
+    /**
+     * 验证含隐藏空格的存档名既不会覆盖原档，也不会误读同名的旧进度.
+     *
+     * @throws SQLException 如果读写临时存档失败
+     */
+    @Test
+    void testHiddenSpacesInSlotName() throws SQLException {
+        GameSnapshot entrance = game.createSnapshot();
+        run("save A");
+        run("go east");
+        GameSnapshot theater = game.createSnapshot();
+        for (String slot : List.of("A\u00a0", "A\u200b")) {
+            SnapshotStore legacy = new SnapshotStore(getDatabase(), slot);
+            String save = run("save " + slot);
+            Assertions.assertTrue(save.startsWith("Type 'save'"));
+            Assertions.assertTrue(legacy.load().isEmpty());
+            assertSnapshotEquals(theater, game.createSnapshot());
+
+            // 在临时库中模拟旧版本曾经允许写入的名称。
+            legacy.save(entrance);
+            String load = run("load " + slot);
+            Assertions.assertTrue(load.startsWith("Type 'load'"));
+            assertSnapshotEquals(theater, game.createSnapshot());
+            assertSnapshotEquals(entrance, legacy.load().orElseThrow());
+        }
+        run("load A");
+        assertSnapshotEquals(entrance, game.createSnapshot());
     }
 
     /** 验证多余参数不会覆盖已有存档或误读存档替换当前进度. */
