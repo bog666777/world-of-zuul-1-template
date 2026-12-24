@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 只有成功食用背包中的魔法饼干后，负重上限才会提高。
  *
  * @author 彭鸿伟
- * @version 0.4.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class EatHandler implements CommandHandler {
 
@@ -18,7 +18,7 @@ final class EatHandler implements CommandHandler {
     /**
      * 检查物品名称，请求玩家食用饼干并显示结果.
      *
-     * @param command 食用命令，第二个单词应为 {@code cookie}
+     * @param command 食用命令，只接受一个参数 {@code cookie}
      * @param game 提供当前玩家并负责输出的游戏实例
      * @return 始终返回 {@code false}，处理完命令后继续游戏
      */
@@ -26,6 +26,10 @@ final class EatHandler implements CommandHandler {
     public boolean execute(final Command command, final Game game) {
         if (!command.hasSecondWord()) {
             game.printLine("Eat what?");
+            return false;
+        }
+        if (command.hasExtraWords()) {
+            game.printLine("Type 'eat cookie'.");
             return false;
         }
         if (!Item.COOKIE_NAME.equals(command.getSecondWord())) {

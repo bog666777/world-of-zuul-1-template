@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 处理 {@code take} 命令，根据玩家的拾取结果显示提示.
  *
  * @author 彭鸿伟
- * @version 0.2.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 final class TakeHandler implements CommandHandler {
 
@@ -15,7 +15,7 @@ final class TakeHandler implements CommandHandler {
     /**
      * 检查物品名称，并请求玩家从当前房间拾取指定物品.
      *
-     * @param command 拾取命令，第二个单词为物品名称
+     * @param command 拾取命令，只接受一个物品名称
      * @param game 提供当前玩家并显示拾取结果的游戏实例
      * @return 始终返回 {@code false}，处理完命令后继续游戏
      */
@@ -23,6 +23,10 @@ final class TakeHandler implements CommandHandler {
     public boolean execute(final Command command, final Game game) {
         if (!command.hasSecondWord()) {
             game.printLine("Take what?");
+            return false;
+        }
+        if (command.hasExtraWords()) {
+            game.printLine("Type 'take <item>'.");
             return false;
         }
 
