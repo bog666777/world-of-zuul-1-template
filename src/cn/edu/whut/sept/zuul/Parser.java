@@ -13,7 +13,7 @@ import java.util.Scanner;
  * 并将方向 {@code east} 保存在命令对象中。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 public class Parser {
     /** 用于识别合法命令词的命令注册表. */
@@ -39,9 +39,19 @@ public class Parser {
     }
 
     /**
+     * 检查是否有下一行命令，保留该行供 {@link #getCommand()} 解析.
+     *
+     * @return 仍有输入行时返回 {@code true}，空行也算一行
+     * @throws IllegalStateException 如果输入读取器已关闭
+     */
+    public boolean hasNextCommand() {
+        return reader.hasNextLine();
+    }
+
+    /**
      * 读取一整行输入并解析为游戏命令.
      *
-     * <p>空白行和无法识别的命令都产生未知命令对象。
+     * <p>空白行、含解码替换字符的输入和无法识别的命令都产生未知命令对象。
      * 即使第一个单词未被识别，解析器仍会保留输入中的第二个单词。
      * 只记录是否存在第三个单词，由各命令处理器决定是否接受多余参数。
      *
@@ -55,6 +65,10 @@ public class Parser {
         boolean extraWords = false;
 
         String inputLine = reader.nextLine();
+        // 拒绝含有替换字符的整行，避免不同的存档名被解码为同一个名称。
+        if (inputLine.indexOf('\uFFFD') >= 0) {
+            return new Command(null, null);
+        }
 
         // 只在当前行中取词，避免将下一行的命令误读为当前命令的参数。
         try (Scanner tokenizer = new Scanner(inputLine)) {

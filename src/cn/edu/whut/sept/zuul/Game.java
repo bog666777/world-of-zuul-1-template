@@ -29,7 +29,7 @@ import java.util.random.RandomGenerator;
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 0.8.1-SNAPSHOT
  */
 public class Game {
     /** 玩家未指定存档名时使用的默认标识. */
@@ -242,8 +242,8 @@ public class Game {
      *
      * <p>每轮循环先显示输入提示，再由解析器读取命令。
      * 提交成功或主动退出时，相应的处理器显示结束信息并通知主循环停止。
+     * 输入结束时直接退出循环，不执行额外命令。
      *
-     * @throws java.util.NoSuchElementException 如果等待命令时输入已结束
      * @throws IllegalStateException 如果输入读取器已关闭
      */
     public void play() {
@@ -256,6 +256,10 @@ public class Game {
             output.print("> ");
             output.flush();
 
+            if (!parser.hasNextCommand()) {
+                output.println();
+                return;
+            }
             Command command = parser.getCommand();
 
             // 根据命令处理器的返回值决定是否继续读取输入。
