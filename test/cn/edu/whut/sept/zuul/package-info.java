@@ -37,6 +37,8 @@
  *
  * <p>{@link ExplorationTest} 检查数量校验、校园路线、储物柜线索及重启后的物品分布。
  *
+ * <p>{@link AccountTest} 验证账号注册、重名保护以及游客和本地账号的数据隔离。
+ *
  * @author 彭鸿伟
  * @version 1.1.0
  */
