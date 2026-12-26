@@ -13,7 +13,7 @@ import java.util.Objects;
  * 还要在相邻房间中另设反向出口。玩家的当前位置由 {@link Player} 维护。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 public class Room {
     /** 描述当前位置的短语，不包含出口列表. */

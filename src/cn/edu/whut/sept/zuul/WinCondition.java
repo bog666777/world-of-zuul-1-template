@@ -10,7 +10,7 @@ import java.util.Objects;
  * 检查只读取玩家当前的位置和背包内容，不消耗物品或结束游戏。
  *
  * @author 彭鸿伟
- * @version 0.7.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class WinCondition {
 

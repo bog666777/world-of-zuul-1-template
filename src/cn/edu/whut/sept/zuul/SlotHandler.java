@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 保留输入的大小写。参数有误时只提示用法，不读写数据库。
  *
  * @author 彭鸿伟
- * @version 0.8.1-SNAPSHOT
+ * @version 1.0.0
  */
 abstract class SlotHandler implements CommandHandler {
 

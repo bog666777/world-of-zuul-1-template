@@ -13,7 +13,7 @@ import java.util.Scanner;
  * 进入主循环前读取用户设置，数据库不存在时使用默认设置。
  *
  * @author 彭鸿伟
- * @version 0.8.1-SNAPSHOT
+ * @version 1.0.0
  */
 public final class Main {
 

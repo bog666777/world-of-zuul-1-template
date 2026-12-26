@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * 提交用例指定胜利条件的检查结果，核对相应提示和是否结束游戏。
  *
  * @author 彭鸿伟
- * @version 0.8.1-SNAPSHOT
+ * @version 1.0.0
  */
 final class CommandHandlerTest {
 

@@ -6,7 +6,7 @@ package cn.edu.whut.sept.zuul;
  * <p>命令列表由当前游戏的注册表提供，新增命令后帮助信息会随之更新。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class HelpHandler implements CommandHandler {
 

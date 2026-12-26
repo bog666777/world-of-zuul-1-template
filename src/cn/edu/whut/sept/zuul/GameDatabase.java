@@ -18,7 +18,7 @@ import java.util.Objects;
  * 调用方使用完连接后负责关闭连接。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class GameDatabase {
     /** 数据库文件头中的应用标识，对应字母 ZUUL. */

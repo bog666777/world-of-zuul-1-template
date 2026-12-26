@@ -9,7 +9,7 @@ import java.sql.SQLException;
  * 恢复成功后显示所在房间及出口，按当前设置列出物品，保留存档中的移动历史。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class LoadHandler extends SlotHandler {
 
