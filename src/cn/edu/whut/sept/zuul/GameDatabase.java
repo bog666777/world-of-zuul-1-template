@@ -19,14 +19,17 @@ import java.util.Objects;
  * 调用方使用完连接后负责关闭连接。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class GameDatabase {
     /** 数据库文件头中的应用标识，对应字母 ZUUL. */
     private static final int APPLICATION_ID = 0x5A55554C;
 
     /** 当前支持的数据库表结构版本. */
-    private static final int SCHEMA_VERSION = 3;
+    private static final int SCHEMA_VERSION = 4;
+
+    /** 存档时间戳首次使用的版本号. */
+    private static final int TIMESTAMP_SCHEMA = 4;
 
     /** 本地账号表首次使用的版本号. */
     private static final int ACCOUNT_SCHEMA = 3;
@@ -233,6 +236,10 @@ final class GameDatabase {
             }
             if (version < ACCOUNT_SCHEMA) {
                 statement.executeUpdate(CREATE_ACCOUNT);
+            }
+            if (version < TIMESTAMP_SCHEMA) {
+                statement.executeUpdate("ALTER TABLE game_save "
+                        + "ADD COLUMN saved_at TEXT");
             }
             statement.execute("PRAGMA user_version = " + SCHEMA_VERSION);
             connection.commit();

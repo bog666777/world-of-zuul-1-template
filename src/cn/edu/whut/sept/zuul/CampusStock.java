@@ -7,7 +7,7 @@ import java.util.Map;
  * 校园新增物品的规格和初始位置，新局和旧存档升级共用同一清单.
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 enum CampusStock {
 

@@ -2,6 +2,7 @@ package cn.edu.whut.sept.zuul;
 
 import java.io.PrintStream;
 import java.sql.SQLException;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Scanner;
@@ -30,11 +31,14 @@ import java.util.random.RandomGenerator;
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 public class Game {
     /** 玩家未指定存档名时使用的默认标识. */
     static final String DEFAULT_SLOT = "default";
+
+    /** 内部存档名包含空格，与任何单词形式的手动存档名隔离. */
+    static final String AUTO_SLOT = "auto save";
 
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
     private final CommandWords commands;
@@ -50,6 +54,9 @@ public class Game {
 
     /** 创建每一局新校园时使用的随机数生成器. */
     private final RandomGenerator generator;
+
+    /** 新局或最近一次自动存档的基准，手动读档后置空. */
+    private GameSnapshot checkpoint;
 
     /** 当前本地账号，游客模式为 null. */
     private String account;
@@ -147,6 +154,7 @@ public class Game {
         settings = preferences;
         campus = fresh;
         player = next;
+        checkpoint = GameSnapshot.capture(campus, player);
     }
 
     /**
@@ -162,6 +170,7 @@ public class Game {
         try {
             settings = settingsStore.load();
             player.rename(settings.getPlayerName());
+            checkpoint = GameSnapshot.capture(campus, player);
         } catch (SQLException error) {
             printLine("Could not read settings. Using default settings.");
         }
@@ -250,7 +259,10 @@ public class Game {
     boolean loadGame(final String slot) throws SQLException {
         SnapshotStore store = new SnapshotStore(database, slot);
         Optional<GameSnapshot> snapshot = store.load();
-        snapshot.ifPresent(this::restoreSnapshot);
+        if (snapshot.isPresent()) {
+            restoreSnapshot(snapshot.get());
+            checkpoint = AUTO_SLOT.equals(slot) ? snapshot.get() : null;
+        }
         return snapshot.isPresent();
     }
 
@@ -295,6 +307,7 @@ public class Game {
 
             if (!parser.hasNextCommand()) {
                 output.println();
+                autoSave();
                 return;
             }
             Command command = parser.getCommand();
@@ -311,6 +324,8 @@ public class Game {
         showGoal();
         output.println("You're a guest. For your own saves, "
                 + "use 'register <account>' or 'login <account>'.");
+        output.println("Pick up where you left off with 'continue'. "
+                + "Type 'saves' to see all slots.");
         output.println("Type 'help' if you need help.");
         output.println();
         output.println(getCurrentRoom().getLongDescription());
@@ -483,6 +498,48 @@ public class Game {
     private void switchProfile(final String user, final GameDatabase target)
             throws SQLException {
         UserSettings preferences = new SettingsStore(target).load();
+        if (!autoSave()) {
+            throw new SQLException("Could not save progress before switch.");
+        }
         startSession(user, target, preferences);
+    }
+
+    /**
+     * 列出当前身份可用的手动和自动存档.
+     *
+     * @throws SQLException 如果存档目录读取失败
+     */
+    void listSaves() throws SQLException {
+        Map<String, String> entries = SnapshotStore.listSaves(database);
+        if (entries.isEmpty()) {
+            printLine("No saved games yet. Type 'save' to mark your place.");
+            return;
+        }
+        printLine("Saved games (UTC):");
+        entries.forEach((slot, time) -> {
+            String label = AUTO_SLOT.equals(slot)
+                    ? "[continue]" : "load " + slot;
+            printLine("- " + label + " | " + time);
+        });
+    }
+
+    /**
+     * 退出或切换身份前保存进度。新局未改变时不覆盖此前的自动存档.
+     *
+     * @return 无需保存或保存成功时返回 true
+     */
+    boolean autoSave() {
+        try {
+            GameSnapshot current = createSnapshot();
+            if (!current.hasSameProgress(checkpoint)) {
+                new SnapshotStore(database, AUTO_SLOT).save(current);
+                checkpoint = current;
+                printLine("Progress auto-saved. Type 'continue' next time.");
+            }
+            return true;
+        } catch (SQLException | IllegalArgumentException error) {
+            printLine("Auto-save failed. Progress was not written.");
+            return false;
+        }
     }
 }

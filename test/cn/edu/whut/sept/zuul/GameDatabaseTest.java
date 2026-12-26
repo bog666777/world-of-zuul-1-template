@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * 验证 {@link GameDatabase} 的初始化、连接约束及数据库兼容性检查.
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class GameDatabaseTest extends DatabaseTestSupport {
 

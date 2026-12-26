@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 连续输入 {@code back} 可以逐步返回起点，无需沿反向出口移动。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class BackHandler implements CommandHandler {
 

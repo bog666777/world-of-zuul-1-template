@@ -15,7 +15,7 @@ import java.util.Set;
  * 已食用的魔法饼干不会出现在任何物品列表中，负重上限应与此一致。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class GameSnapshot {
     /** 酒吧储物柜是否已解锁. */
@@ -274,5 +274,21 @@ final class GameSnapshot {
      */
     boolean isLockerOpen() {
         return lockerOpen;
+    }
+
+    /**
+     * 比较影响继续游戏的状态，不比较运行时对象的引用.
+     *
+     * @param other 进入本局或读取自动存档时的快照
+     * @return 玩家、移动历史、储物柜及全部物品分布均相同时返回 true
+     */
+    boolean hasSameProgress(final GameSnapshot other) {
+        return other != null && playerName.equals(other.playerName)
+                && currentRoomId.equals(other.currentRoomId)
+                && maxWeightInGrams == other.maxWeightInGrams
+                && lockerOpen == other.lockerOpen
+                && roomHistory.equals(other.roomHistory)
+                && inventory.equals(other.inventory)
+                && roomItems.equals(other.roomItems);
     }
 }

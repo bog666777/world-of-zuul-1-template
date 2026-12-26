@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 处理器负责解释命令参数，并将是否结束游戏的决定返回给主循环。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 interface CommandHandler {
 

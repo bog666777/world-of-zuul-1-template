@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
  * 验证 {@link Item} 的属性以及 {@link Room} 对物品的存储、查询及重量统计.
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class RoomItemsTest {
 

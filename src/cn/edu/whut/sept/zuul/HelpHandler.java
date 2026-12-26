@@ -6,7 +6,7 @@ package cn.edu.whut.sept.zuul;
  * <p>命令列表由当前游戏的注册表提供，新增命令后帮助信息会随之更新。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class HelpHandler implements CommandHandler {
 
@@ -38,6 +38,7 @@ final class HelpHandler implements CommandHandler {
         game.printLine("");
         game.printLine("Type 'save' for the default slot or 'save <name>' "
                 + "for a named slot.");
+        game.printLine("Type 'saves' to list slots and save times in UTC.");
         game.printLine("Use a single word for the name. "
                 + "Saving to the same slot replaces its contents.");
         game.printLine("");
@@ -56,7 +57,10 @@ final class HelpHandler implements CommandHandler {
         game.printLine("Use 'register <account>' or 'login <account>'.");
         game.printLine("Enter the password on the next line. "
                 + "Use 'logout' to return to guest mode.");
-        game.printLine("Save first. Changing accounts starts a new game.");
+        game.printLine("Switching profiles starts at the gate. "
+                + "Use 'continue' to resume that profile.");
+        game.printLine("Changes auto-save on quit, end of input, "
+                + "login or logout. Manual slots stay separate.");
         game.printLine("");
         game.printLine("Your command words are:");
         game.showCommands();
