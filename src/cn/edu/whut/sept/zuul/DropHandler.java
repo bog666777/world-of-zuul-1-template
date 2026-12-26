@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 处理 {@code drop} 命令，将指定物品或全部随身物品放到当前房间.
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class DropHandler implements CommandHandler {
 

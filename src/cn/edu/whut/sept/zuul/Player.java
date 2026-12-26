@@ -17,7 +17,7 @@ import java.util.Objects;
  * 背包按拾取顺序保存物品，只限制总重量，不限制件数。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 public final class Player {
 

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  * 验证本地账号的注册、登录、切换及数据隔离.
  *
  * @author 彭鸿伟
- * @version 1.2.0-SNAPSHOT
+ * @version 1.2.0
  */
 final class AccountTest extends DatabaseTestSupport {
 

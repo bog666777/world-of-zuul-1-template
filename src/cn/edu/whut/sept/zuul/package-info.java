@@ -74,6 +74,6 @@
  * 切换身份后从正门重新开始，角色姓名和本地账号名独立。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 package cn.edu.whut.sept.zuul;

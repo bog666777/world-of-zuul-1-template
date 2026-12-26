@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * <p>各用例使用独立的房间和玩家，检查普通移动和传送后的回退顺序及背包状态。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class PlayerTest {
 

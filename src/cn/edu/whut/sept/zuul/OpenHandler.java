@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 用钥匙打开酒吧储物柜并查看魔法饼干的实时线索.
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class OpenHandler implements CommandHandler {
 

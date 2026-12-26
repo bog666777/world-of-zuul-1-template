@@ -30,7 +30,7 @@ import java.util.random.RandomGenerator;
  *
  * @author Michael Kölling and David J. Barnes
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 public class Game {
     /** 玩家未指定存档名时使用的默认标识. */

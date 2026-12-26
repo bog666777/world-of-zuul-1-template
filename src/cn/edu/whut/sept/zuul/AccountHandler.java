@@ -7,7 +7,7 @@ import java.util.Arrays;
  * 处理本地账号的注册、登录和退出.
  *
  * @author 彭鸿伟
- * @version 1.2.0-SNAPSHOT
+ * @version 1.2.0
  */
 final class AccountHandler implements CommandHandler {
 

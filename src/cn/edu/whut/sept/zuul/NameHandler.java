@@ -9,7 +9,7 @@ import java.sql.SQLException;
  * 已有存档保持原样，读档时仍使用保存进度时的姓名。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class NameHandler implements CommandHandler {
 

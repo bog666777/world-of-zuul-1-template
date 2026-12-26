@@ -6,7 +6,7 @@ package cn.edu.whut.sept.zuul;
  * <p>读档后玩家姓名可能与新游戏的默认姓名不同，分别显示两者。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class SettingsHandler implements CommandHandler {
 
