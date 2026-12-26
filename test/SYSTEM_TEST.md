@@ -23,7 +23,7 @@
 
 | 编号 | 测试目标 | 操作 | 预期结果 |
 | --- | --- | --- | --- |
-| SYS-01 | 首次启动与帮助 | 启动后输入 `help` → `settings` → `quit` | 显示任务目标和正门的东、南、西三个出口。帮助列出 15 个命令。默认姓名为 Player，自动查看关闭。退出时显示告别信息，退出码为 0。 |
+| SYS-01 | 首次启动与帮助 | 启动后输入 `help` → `settings` → `quit` | 显示任务目标和正门的东、南、西三个出口。帮助列出 17 个命令。默认姓名为 Player，自动查看关闭。退出时显示告别信息，退出码为 0。 |
 | SYS-02 | 无效输入后继续游戏 | 输入空行，再输入 `east` → `go` → `go north` → `look` → `go east` → `back` → `back` | 前四次输入均有提示，位置仍为正门。向东进入讲堂后，一次回退返回正门，再次回退提示没有历史记录。 |
 | SYS-03 | 结束输入 | 分三次启动，分别在首次提示符、输入空行后、执行 `take key` → `save end` 后结束输入。最后重启并执行 `load end` → `items`。 | 空行后仍可输入。三次结束输入时退出码均为 0，不显示异常堆栈或胜利信息。读档后钥匙仍在背包。 |
 
@@ -34,7 +34,7 @@
 | 编号 | 测试目标 | 操作 | 预期结果 |
 | --- | --- | --- | --- |
 | SYS-04 | 连续移动与回退 | `go south` → `go east` → `go north` → `back` → `back` | 从实验室进入办公室，向北移动失败。两次回退依次到达实验室和正门。 |
-| SYS-05 | 拾取、丢弃和重量统计 | `look` → `take map` → `take key` → `items` → `drop key` → `items` → `drop all` → `items` | 地图重 20 克，钥匙重 35 克。三次检查背包总重依次为 55、20、0 克。房间和背包合计始终为 55 克。 |
+| SYS-05 | 拾取、丢弃和重量统计 | `look` → `take map` → `take key` → `items` → `drop key` → `items` → `drop all` → `items` | 地图重 20 克，钥匙重 35 克。三次检查背包总重依次为 55、20、0 克。加上重 180 克的伞，房间和背包合计始终为 235 克。 |
 | SYS-06 | 达到和超过负重上限 | 拿到饼干后不吃，执行 `go east` → `take book` → `back` → `items` → `take map` → `items` | 拾取教材后恰好达到 700 克。再拿地图会超重，地图仍在正门，背包保持 700 克。 |
 | SYS-07 | 食用饼干与提高负重上限 | 拿到饼干后执行 `eat cookie` → `items` → `eat cookie` → `go east` → `take book` → `back` → `go south` → `take report` → `items` | 第一次食用后饼干消失，上限升至 1000 克。第二次食用失败，上限不变。教材和报告共重 730 克，可同时携带。 |
 | SYS-08 | 随机传送与回退 | `take key` → `go south` → `go east` → `go east` → `items` → `back` → `back` | 有传送提示，落点为正门、讲堂、酒吧或实验室，钥匙仍在背包。回退依次到达办公室和实验室。记录实际落点。 |
@@ -87,3 +87,12 @@
 | 在 `save A` 末尾粘贴一个零宽空格（U+200B） | 提示存档名无效，玩家仍在讲堂。 |
 
 用同样的两个后缀分别尝试读档，均应提示名称无效并停留在讲堂。最后输入 `load A`，应回到正门。
+
+## 校园地图、储物柜与数量
+
+| 编号 | 操作 | 预期结果 |
+| --- | --- | --- |
+| SYS-17 | `map` → `take map` → `go east` → `map` → `back` → `map` → `drop map` → `map` | 只有携带地图时显示路线，两次位置依次是讲堂和正门。 |
+| SYS-18 | `go west` → `open locker` → `back` → `take key` → `go west` → `open locker` → `drop key` → `save bar`，重启后 `load bar` → `open locker` | 第一次提示需要钥匙，第二次指出饼干所在房间。读档后不带钥匙也能再次查看。去提示的房间核对饼干。 |
+| SYS-19 | `go east` → `take chalk 3` → `drop chalk 2` → `take chalk 0` → `take chalk 3` → `drop all 2` → `save split`，重启后 `load split` → `items` | 三条错误命令均不改变库存。房间两支粉笔共 10 克，背包一支重 5 克。 |
+| SYS-20 | 用 1.0.0 在独立目录取得并吃掉饼干，带着钥匙在讲堂 `save old`。改用新版 `load old` → `items` → `take chalk` → `save old`，重启再读档。 | 位置、钥匙及 1000 克上限保留。初次有三支粉笔，重存后房间两支、背包一支，不会重复添加。 |

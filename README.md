@@ -68,13 +68,38 @@
 
 ---
 
-## World of Zuul 游戏介绍
+## 🎮 World of Zuul
 
-你站在大学正门，今天要把讲堂里的教材（`book`）和计算机实验室里的实验报告（`report`）交到计算机管理办公室。两件物品合计重 730 克，背包起初只能装 700 克。校园里藏着一块魔法饼干，找到并吃掉它，负重上限就会升到 1000 克。
+> 一场发生在大学校园里的文字冒险。
 
-### 启动游戏
+雨点敲着校门，东边的讲堂传来下课铃声。你低头一看，脚边有一张折旧的地图、一把沾着雨水的红伞，还有一把黄铜钥匙。钥匙上刻着三个字母，`Pub`。
 
-准备好 JDK 17，在项目根目录打开终端。首次构建需要联网下载 Maven 和项目依赖。
+你原本只是来交一份实验报告的。
+
+计算机管理办公室要求你把教材和报告一起带来。出发前，你掂了掂背包。
+
+| 要装进背包的东西 | 重量 |
+| --- | ---: |
+| 📖 讲堂里的教材（`book`） | 650 克 |
+| 📄 实验室里的报告（`report`） | 80 克 |
+| 🎒 背包能承受的重量 | 700 克 |
+
+**多出来的 30 克，你打算怎么办？**
+
+有人说，校园里藏着一块神奇的饼干。酒吧里那个上锁的储物柜，或许能给你一点线索。至于办公室东边那扇泛着蓝光的门……进去之前，最好先记住来时的路。
+
+### 🚀 开始游戏
+
+已经拿到 `world-of-zuul.jar`？在它所在的目录打开终端，用 Java 17 或更高版本启动游戏。
+
+```shell
+java -jar world-of-zuul.jar
+```
+
+<details>
+<summary>只有源码？展开查看 Windows、macOS 和 Linux 的构建方法</summary>
+
+准备好 JDK 17，在项目根目录执行下面的命令。首次构建需要联网下载依赖。
 
 **Windows PowerShell**
 
@@ -83,47 +108,173 @@
 java -jar target/world-of-zuul.jar
 ```
 
-**macOS 或 Linux**
+**macOS / Linux**
 
 ```sh
 ./mvnw verify
 java -jar target/world-of-zuul.jar
 ```
 
-构建会运行单元测试并生成包含 SQLite 驱动的可执行 JAR。如果已经拿到 `world-of-zuul.jar`，直接在它所在的目录运行 `java -jar world-of-zuul.jar` 即可。
+构建会运行单元测试，并在 `target` 目录生成包含 SQLite 驱动的游戏文件。以后只需执行第二行，游戏可以离线运行。
 
-### 第一次游玩
+</details>
 
-看到 `>` 后，每行输入一条命令。移动时要在方向前加 `go`。试试从正门去讲堂看看。
+### 🌧️ 第一站 · 大学正门
 
 ```text
-autolook on
-go east
-take book
-items
-back
+You are outside the main entrance of the university.
+Exits: east south west
+Rain taps the gate. A bell rings in the theater to the east.
+>
 ```
 
-此时你已经带着教材回到正门，背包还剩 50 克空间，刚好能装下一块饼干。每局饼干会随机出现在讲堂、酒吧、实验室或办公室。如果刚才在讲堂看到 `cookie`，可以原路回去拿。找到饼干后依次输入 `take cookie` 和 `eat cookie`，再去实验室输入 `take report`。带着两件物品从实验室向东进入办公室，输入 `submit` 即可获胜。
+看到 `>` 后，每行输入一条英文命令。试试 `look`，仔细看看脚边的东西。
 
-| 从哪里出发 | 输入命令 | 到达地点 |
-| --- | --- | --- |
-| 正门 | `go east` | 讲堂 |
-| 正门 | `go west` | 校园酒吧 |
-| 正门 | `go south` | 计算机实验室 |
-| 计算机实验室 | `go east` | 计算机管理办公室 |
-| 计算机管理办公室 | `go east` | 传送房间，自动传送到随机地点 |
+```text
+Items:
+- map (20 g): Frayed at the folds. Pick it up and type 'map'.
+- key (35 g): A brass key stamped 'Pub'.
+- umbrella (180 g): Rain beads on the red fabric.
+```
 
-### 常用命令
+先把地图和钥匙收好，再摊开地图。
 
-| 操作 | 命令示例 |
+```text
+take map
+take key
+map
+```
+
+- **往东 `go east`**　铃声刚停，讲堂的黑板上还留着半道证明题。
+- **往南 `go south`**　循着风扇的嗡嗡声走，实验报告就在计算机实验室里。
+- **往西 `go west`**　去校园酒吧，看看那把钥匙能打开什么。
+
+### 🗺️ 校园地图
+
+```mermaid
+flowchart LR
+    gate(["大学正门"]) -->|go east| hall["讲堂"]
+    gate -->|go south| lab["计算机实验室"]
+    gate -->|go west| pub["校园酒吧"]
+    lab -->|go east| office["计算机管理办公室"]
+    office -.->|go east| portal{{"随机传送"}}
+```
+
+图上标的是从正门出发的去程。随身带着地图时，输入 `map` 就能确认当前位置。想沿来路返回，输入一次 `back` 退一步，连续输入可以一路往回走。
+
+### 🔍 给好奇的探险者
+
+<details>
+<summary>明明还没拿到报告，怎么连教材都装不下？</summary>
+
+翻翻背包，输入 `items` 算一算。地图 20 克，钥匙 35 克，再加上教材的 650 克，正好超了 5 克。先放下地图（`drop map`），或许还有别的办法。
+
+想试试一次拿好几件东西？在讲堂找找粉笔。
+
+```text
+take chalk 3
+drop chalk 1
+items
+```
+
+背包里会剩下两支粉笔，一共 10 克。省略数量时一次拿放一件。数量不够或整批超重时，物品会留在原处。
+
+</details>
+
+<details>
+<summary>黄铜钥匙能打开什么？</summary>
+
+带着钥匙从正门往西走。酒吧的飞镖靶旁有个黄铜储物柜。输入 `open locker`，你可能会看到这样的提示。
+
+```text
+The key turns. The locker clicks open. A compass needle spins, then settles.
+A charmed compass reads: The cookie is in a computing lab.
+```
+
+柜子里藏着一只魔法罗盘。每局游戏中，饼干会随机出现在讲堂、酒吧、实验室或办公室。罗盘指向的是饼干现在的位置。把饼干带到别处再放下，再回来打开柜子，罗盘就会给出新的位置。
+
+柜子只需要开锁一次。以后回到酒吧，即使没带钥匙，也能用 `open locker` 再看一眼罗盘。
+
+</details>
+
+<details>
+<summary>找到了饼干，接下来呢？</summary>
+
+这块饼干（`cookie`）重 50 克。要是背包里只有那本教材，剩下的空间刚好够装它。
+
+```text
+take cookie
+eat cookie
+```
+
+再输入 `items` 看看。背包的负重上限已经从 **700 克变成了 1000 克**。现在，两件任务物品都能装下了。
+
+</details>
+
+<details>
+<summary>办公室东边那扇门通往哪里？</summary>
+
+上一次是讲堂，下一次也许是酒吧。每次从办公室向东走，传送房间都会把你送到正门、讲堂、实验室或酒吧中的一处。
+
+如果你只是好奇，传送后输入 `back` 就能回到办公室。
+
+</details>
+
+### 🏆 交上你的实验报告
+
+确认教材（`book`）和实验报告（`report`）都在背包里。从计算机实验室向东走进管理办公室，输入 `submit`。
+
+```text
+You win!
+```
+
+恭喜，报告交上去了。至于这一路为什么还得去找一块饼干，恐怕很难写进实验报告里。
+
+### 💾 今天就玩到这里
+
+离开前，给今天的冒险取个名字。
+
+```text
+save day1
+quit
+```
+
+下次从同一目录启动游戏，输入 `load day1`。上次停在哪个房间、背包里装着什么、酒吧的储物柜开没开，都会一起恢复。
+
+也可以直接用 `save` 和 `load` 存取默认进度。存档名不能包含空格，同名保存会覆盖旧进度。退出或读档之前，记得先保存想保留的进度。
+
+### 📜 命令手册
+
+<details>
+<summary>展开查看全部 17 个命令和常用写法</summary>
+
+| 想做什么 | 可以这样输入 |
 | --- | --- |
 | 查看任务和帮助、退出游戏 | `help`、`quit` |
-| 移动、逐步原路返回 | `go east`、`back` |
-| 查看当前房间、检查背包和负重 | `look`、`items` |
-| 拾取、丢弃物品或清空背包 | `take report`、`drop report`、`drop all` |
+| 往东走、沿来路返回 | `go east`、`back` |
+| 查看房间物品、检查背包和负重 | `look`、`items` |
+| 拾取、放下、清空背包 | `take book`、`drop book`、`drop all` |
+| 一次拿放多件物品 | `take chalk 2`、`drop chalk 2` |
+| 查看地图、打开酒吧储物柜 | `map`、`open locker` |
 | 吃掉饼干、提交任务 | `eat cookie`、`submit` |
-| 使用默认存档或指定存档名 | `save`、`load`、`save day1`、`load day1` |
-| 设置姓名、切换物品自动显示、查看设置 | `name 小林`、`autolook on`、`autolook off`、`settings` |
+| 存取默认进度或指定存档 | `save`、`load`、`save day1`、`load day1` |
+| 改名、切换自动查看、查看设置 | `name Alice`、`autolook on`、`autolook off`、`settings` |
 
-存档和设置保存在启动游戏时所在目录的 `data/zuul.db` 中。退出前记得 `save`，下次从同一目录启动后用 `load` 继续。存档名不能包含空格，同名保存会覆盖原进度，读档会替换未保存的进度。
+移动时记得带上 `go`。东、南、西、北分别是 `east`、`south`、`west`、`north`，当前能走的方向列在 `Exits` 后面。
+
+</details>
+
+<details>
+<summary>📂 存档在哪里？换电脑时怎么带走？</summary>
+
+游戏会在启动时所在的目录创建 `data` 文件夹。每次从同一个目录启动，才会找到原来的进度。进度和设置保存在 `data/zuul.db` 中。
+
+换电脑或升级游戏前，请先退出游戏，备份整个 `data` 文件夹。新版会升级旧数据库，升级后不要再用旧版程序打开同一份数据。
+
+</details>
+
+---
+
+*雨还在下，讲堂的铃声又响了一次。*
+
+*这一次，你准备往哪个方向走？*
