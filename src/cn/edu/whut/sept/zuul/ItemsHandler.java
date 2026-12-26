@@ -60,9 +60,6 @@ final class ItemsHandler implements CommandHandler {
             return;
         }
 
-        for (Item item : items) {
-            game.printLine("- " + item.getName() + " ("
-                    + item.getWeightInGrams() + " g)");
-        }
+        ItemList.show(game, items, false);
     }
 }

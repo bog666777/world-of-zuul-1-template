@@ -51,10 +51,6 @@ final class LookHandler implements CommandHandler {
         }
 
         game.printLine("Items:");
-        for (Item item : items) {
-            game.printLine("- " + item.getName() + " ("
-                    + item.getWeightInGrams() + " g): "
-                    + item.getDescription());
-        }
+        ItemList.show(game, items, true);
     }
 }

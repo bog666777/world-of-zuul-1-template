@@ -18,6 +18,9 @@ public class Command {
     /** 输入中的第二个单词，未提供时为 {@code null}. */
     private final String secondWord;
 
+    /** 有效件数，省略时为一，无效时为零. */
+    private final int quantity;
+
     /** 第二个单词之后是否还有其他单词. */
     private final boolean extraWords;
 
@@ -43,9 +46,48 @@ public class Command {
      */
     Command(final String firstWord, final String argument,
             final boolean moreWords) {
+        this(firstWord, argument, moreWords ? "" : null);
+    }
+
+    /**
+     * 保留可选的数量字段，其他命令仍可拒绝多余参数.
+     *
+     * @param firstWord 命令词
+     * @param argument 主参数
+     * @param count 数量文本，未提供时为 null
+     */
+    Command(final String firstWord, final String argument,
+            final String count) {
         commandWord = firstWord;
         secondWord = argument;
-        extraWords = moreWords;
+        extraWords = count != null;
+        quantity = extraWords ? parseCount(count) : 1;
+    }
+
+    /**
+     * 检查正整数数量，不截断超出范围的值.
+     *
+     * @param count 数量文本
+     * @return 件数，格式错误或越界时为零
+     */
+    private static int parseCount(final String count) {
+        if (!count.matches("[1-9][0-9]*")) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(count);
+        } catch (NumberFormatException overflow) {
+            return 0;
+        }
+    }
+
+    /**
+     * 获取取放命令的件数.
+     *
+     * @return 缺省为一，无效为零
+     */
+    int getQuantity() {
+        return quantity;
     }
 
     /**

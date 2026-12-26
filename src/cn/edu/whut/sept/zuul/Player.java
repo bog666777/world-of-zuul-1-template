@@ -247,21 +247,46 @@ public final class Player {
      * @return 本次拾取的结果
      */
     public TakeResult takeItem(final String itemName) {
-        Item item = currentRoom.findItem(itemName);
-        if (item == null) {
+        return takeItems(itemName, 1);
+    }
+
+    /**
+     * 按顺序选择一批同名物品，不足时不返回部分结果.
+     *
+     * @param source 来源清单
+     * @param itemName 物品名称
+     * @param count 请求件数
+     * @return 选中的物品，失败时返回空列表
+     */
+    private List<Item> select(final List<Item> source, final String itemName,
+                              final int count) {
+        if (count <= 0 || count > source.size()) {
+            return List.of();
+        }
+        List<Item> batch = source.stream()
+                .filter(item -> item.getName().equals(itemName))
+                .limit(count).toList();
+        return batch.size() == count ? batch : List.of();
+    }
+
+    /**
+     * 先核对数量和整批重量，再转移物品.
+     *
+     * @param itemName 物品名称
+     * @param count 请求件数
+     * @return 拾取结果
+     */
+    TakeResult takeItems(final String itemName, final int count) {
+        List<Item> batch = select(currentRoom.getItems(), itemName, count);
+        if (batch.isEmpty()) {
             return TakeResult.NOT_FOUND;
         }
-
-        // 先比较剩余负重，避免重量相加时发生整数溢出。
-        int remaining = maxWeightInGrams - getCarriedWeightInGrams();
-        if (item.getWeightInGrams() > remaining) {
+        long total = batch.stream().mapToLong(Item::getWeightInGrams).sum();
+        if (total > maxWeightInGrams - getCarriedWeightInGrams()) {
             return TakeResult.TOO_HEAVY;
         }
-
-        if (!currentRoom.removeItem(item)) {
-            return TakeResult.NOT_FOUND;
-        }
-        inventory.add(item);
+        batch.forEach(currentRoom::removeItem);
+        inventory.addAll(batch);
         return TakeResult.TAKEN;
     }
 
@@ -295,16 +320,23 @@ public final class Player {
      * @return 成功丢弃时返回 {@code true}，未携带该物品时返回 {@code false}
      */
     public boolean dropItem(final String itemName) {
-        Iterator<Item> iterator = inventory.iterator();
-        while (iterator.hasNext()) {
-            Item item = iterator.next();
-            if (item.getName().equals(itemName)) {
-                iterator.remove();
-                currentRoom.addItem(item);
-                return true;
-            }
+        return dropItems(itemName, 1);
+    }
+
+    /**
+     * 将指定件数的同名物品放回当前房间.
+     *
+     * @param itemName 物品名称
+     * @param count 请求件数
+     * @return 数量足够且已全部放下时返回 true
+     */
+    boolean dropItems(final String itemName, final int count) {
+        List<Item> batch = select(inventory, itemName, count);
+        for (Item item : batch) {
+            inventory.remove(item);
+            currentRoom.addItem(item);
         }
-        return false;
+        return !batch.isEmpty();
     }
 
     /**
