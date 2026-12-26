@@ -12,7 +12,7 @@ import java.util.random.RandomGenerator;
  * 只有调用 {@link #enter()} 时才选择目标，查看房间描述或查询出口不会触发传送。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 public final class TeleportRoom extends Room {
     /** 可供选择的普通房间，按首次出现的顺序保存. */

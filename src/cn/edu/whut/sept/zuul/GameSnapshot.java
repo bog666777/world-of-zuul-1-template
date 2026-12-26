@@ -15,7 +15,7 @@ import java.util.Set;
  * 已食用的魔法饼干不会出现在任何物品列表中，负重上限应与此一致。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class GameSnapshot {
     /** 玩家姓名. */

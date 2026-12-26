@@ -9,7 +9,7 @@ package cn.edu.whut.sept.zuul;
  * {@link #hasExtraWords()} 说明参数后是否还有输入，供需要限制参数数量的处理器使用。
  *
  * @author 彭鸿伟
- * @version 0.8.1-SNAPSHOT
+ * @version 1.0.0
  */
 public class Command {
     /** 已识别的命令词，输入为空或命令词未知时为 {@code null}. */

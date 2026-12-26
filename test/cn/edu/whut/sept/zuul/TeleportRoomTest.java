@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  * 以便检查进入次数、选择范围和重复房间的处理结果。
  *
  * @author 彭鸿伟
- * @version 0.6.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class TeleportRoomTest {
 

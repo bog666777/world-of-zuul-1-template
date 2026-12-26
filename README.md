@@ -61,3 +61,69 @@
 1. 以UML图表示的样例工程软件结构；
 2. 在所有源代码文件中完成源代码标注和扩充，并通过git提交到代码库；；
 3. 每位同学在项目根目录下创建一个名称为REPORT.md的文件（与README.md文件同级），以markdown语法格式编写本实训任务的报告，主要包含样例工程的代码结构分析（可以用UML类图及文字进行说明），以及自己改进的功能实现说明；
+
+<!-- 保留上方任务原文的行尾空格，以下游戏介绍正常检查。 -->
+<!-- markdownlint-disable-file MD009 -->
+<!-- markdownlint-enable MD009 -->
+
+---
+
+## World of Zuul 游戏介绍
+
+你站在大学正门，今天要把讲堂里的教材（`book`）和计算机实验室里的实验报告（`report`）交到计算机管理办公室。两件物品合计重 730 克，背包起初只能装 700 克。校园里藏着一块魔法饼干，找到并吃掉它，负重上限就会升到 1000 克。
+
+### 启动游戏
+
+准备好 JDK 17，在项目根目录打开终端。首次构建需要联网下载 Maven 和项目依赖。
+
+**Windows PowerShell**
+
+```powershell
+.\mvnw.cmd verify
+java -jar target/world-of-zuul.jar
+```
+
+**macOS 或 Linux**
+
+```sh
+./mvnw verify
+java -jar target/world-of-zuul.jar
+```
+
+构建会运行单元测试并生成包含 SQLite 驱动的可执行 JAR。如果已经拿到 `world-of-zuul.jar`，直接在它所在的目录运行 `java -jar world-of-zuul.jar` 即可。
+
+### 第一次游玩
+
+看到 `>` 后，每行输入一条命令。移动时要在方向前加 `go`。试试从正门去讲堂看看。
+
+```text
+autolook on
+go east
+take book
+items
+back
+```
+
+此时你已经带着教材回到正门，背包还剩 50 克空间，刚好能装下一块饼干。每局饼干会随机出现在讲堂、酒吧、实验室或办公室。如果刚才在讲堂看到 `cookie`，可以原路回去拿。找到饼干后依次输入 `take cookie` 和 `eat cookie`，再去实验室输入 `take report`。带着两件物品从实验室向东进入办公室，输入 `submit` 即可获胜。
+
+| 从哪里出发 | 输入命令 | 到达地点 |
+| --- | --- | --- |
+| 正门 | `go east` | 讲堂 |
+| 正门 | `go west` | 校园酒吧 |
+| 正门 | `go south` | 计算机实验室 |
+| 计算机实验室 | `go east` | 计算机管理办公室 |
+| 计算机管理办公室 | `go east` | 传送房间，自动传送到随机地点 |
+
+### 常用命令
+
+| 操作 | 命令示例 |
+| --- | --- |
+| 查看任务和帮助、退出游戏 | `help`、`quit` |
+| 移动、逐步原路返回 | `go east`、`back` |
+| 查看当前房间、检查背包和负重 | `look`、`items` |
+| 拾取、丢弃物品或清空背包 | `take report`、`drop report`、`drop all` |
+| 吃掉饼干、提交任务 | `eat cookie`、`submit` |
+| 使用默认存档或指定存档名 | `save`、`load`、`save day1`、`load day1` |
+| 设置姓名、切换物品自动显示、查看设置 | `name 小林`、`autolook on`、`autolook off`、`settings` |
+
+存档和设置保存在启动游戏时所在目录的 `data/zuul.db` 中。退出前记得 `save`，下次从同一目录启动后用 `load` 继续。存档名不能包含空格，同名保存会覆盖原进度，读档会替换未保存的进度。

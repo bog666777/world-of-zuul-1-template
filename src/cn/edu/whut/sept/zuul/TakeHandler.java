@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 处理 {@code take} 命令，根据玩家的拾取结果显示提示.
  *
  * @author 彭鸿伟
- * @version 0.8.1-SNAPSHOT
+ * @version 1.0.0
  */
 final class TakeHandler implements CommandHandler {
 

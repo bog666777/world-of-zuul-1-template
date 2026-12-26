@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
  * 以及已注册命令的展示顺序。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class CommandWordsTest {
 

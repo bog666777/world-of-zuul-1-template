@@ -36,6 +36,6 @@
  * 实际终端的编码选择和退出码由系统测试验证。
  *
  * @author 彭鸿伟
- * @version 0.8.1-SNAPSHOT
+ * @version 1.0.0
  */
 package cn.edu.whut.sept.zuul;

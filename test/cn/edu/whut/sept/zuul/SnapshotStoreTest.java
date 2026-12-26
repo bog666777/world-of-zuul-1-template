@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  * <p>使用实际地图和玩家生成快照，重新连接后核对存档中的全部数据。
  *
  * @author 彭鸿伟
- * @version 0.8.0-SNAPSHOT
+ * @version 1.0.0
  */
 final class SnapshotStoreTest extends DatabaseTestSupport {
 
