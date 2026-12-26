@@ -13,7 +13,7 @@
  * {@link GoHandler} 处理移动请求，{@link QuitHandler} 处理主动退出请求并显示告别信息，
  * {@link HelpHandler} 显示任务目标、负重提示、存档用法、用户设置及可用命令，
  * {@link LookHandler} 显示当前位置、出口以及房间内的全部物品。
- * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件及全部物品的丢弃。
+ * {@link TakeHandler} 处理拾取请求，{@link DropHandler} 处理单件、指定数量和全部物品的丢弃。
  * {@link ItemsHandler} 分别列出房间和背包中的物品及总重量，并显示玩家的负重上限。
  * {@link EatHandler} 处理食用魔法饼干的请求，显示食用结果。
  * {@link BackHandler} 处理 {@code back} 命令，回退成功后显示房间描述及出口。
@@ -33,6 +33,10 @@
  *
  * <p>玩家从办公室向东进入 {@link TeleportRoom}，随机到达正门外、讲堂、酒吧或实验室。
  * 传送只记录出发的办公室，紧接着执行 {@code back} 可直接回到办公室。
+ *
+ * <p>{@link CampusStock} 定义同类物品的单重及数量，每件都有自己的固定标识。
+ * 使用 {@code take chalk 2} 可以一次拿两支粉笔。{@link MapHandler} 显示路线，
+ * {@link OpenHandler} 根据当前物品位置给出线索，开柜状态随快照一起恢复。
  *
  * <p>{@link GameSnapshot} 用固定标识记录当前位置、移动历史及各处的物品顺序，
  * 同时保存玩家姓名和负重上限。恢复前核对路线、物品归属及魔法饼干的食用状态，
@@ -66,6 +70,6 @@
  * 提交成功后显示胜利信息并结束游戏，提交失败时给出提示并继续等待命令。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 package cn.edu.whut.sept.zuul;

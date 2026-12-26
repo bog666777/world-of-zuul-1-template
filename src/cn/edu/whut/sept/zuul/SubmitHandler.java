@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 玩家可以继续探索、拾取物品并再次尝试。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class SubmitHandler implements CommandHandler {
 
@@ -46,6 +46,8 @@ final class SubmitHandler implements CommandHandler {
                 game.printLine("You still need the report.");
                 break;
             case READY:
+                game.printLine("The clerk stamps your report "
+                        + "just as the bell rings.");
                 game.printLine("You submit the book and the report. You win!");
                 return true;
             default:

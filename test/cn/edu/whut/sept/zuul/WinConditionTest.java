@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * 校园地图中实际物品的重量限制由 {@link GameTest} 验证。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class WinConditionTest {
 

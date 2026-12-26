@@ -13,7 +13,7 @@ import java.util.Objects;
  * 修改设置时只更新指定的键，保留其他设置和各份游戏存档。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class SettingsStore {
     /** 新游戏默认使用的玩家姓名对应的键. */

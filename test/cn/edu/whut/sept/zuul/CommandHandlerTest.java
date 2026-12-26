@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * 提交用例指定胜利条件的检查结果，核对相应提示和是否结束游戏。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class CommandHandlerTest {
 
@@ -182,7 +182,8 @@ final class CommandHandlerTest {
         Assertions.assertFalse(handler.execute(
                 new Command("go", "north"), session));
         Assertions.assertSame(garden, session.getCurrentRoom());
-        Assertions.assertEquals("You have been teleported!\n"
+        Assertions.assertEquals("Blue light floods the doorway. "
+                + "The floor drops away.\nYou have been teleported!\n"
                 + "You are in a garden.\nExits: west", getOutput());
 
         // 随后的普通移动只显示房间信息。
@@ -559,7 +560,9 @@ final class CommandHandlerTest {
         Assertions.assertNotNull(handler);
         Assertions.assertTrue(handler.execute(
                 new Command("submit", null), game));
-        Assertions.assertEquals("You submit the book and the report. You win!",
+        Assertions.assertEquals("The clerk stamps your report "
+                + "just as the bell rings.\n"
+                + "You submit the book and the report. You win!",
                 getOutput());
     }
 }

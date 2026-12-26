@@ -9,7 +9,7 @@ import java.sql.SQLException;
  * 输入多个参数时拒绝保存，避免只使用第一个参数而覆盖其他进度。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class SaveHandler extends SlotHandler {
 

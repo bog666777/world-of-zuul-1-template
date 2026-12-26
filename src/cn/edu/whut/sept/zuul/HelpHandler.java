@@ -6,7 +6,7 @@ package cn.edu.whut.sept.zuul;
  * <p>命令列表由当前游戏的注册表提供，新增命令后帮助信息会随之更新。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class HelpHandler implements CommandHandler {
 
@@ -28,6 +28,11 @@ final class HelpHandler implements CommandHandler {
         game.printLine("");
         game.printLine("Use 'look' to search a room and 'items' "
                 + "to check your load.");
+        game.printLine("Use 'take <item> [count]' or "
+                + "'drop <item> [count]'. The default count is one.");
+        game.printLine("Carry the map and type 'map' to see routes.");
+        game.printLine("Bring the key to the pub. 'open locker' "
+                + "reveals a clue about the cookie.");
         game.printLine("Find the magic cookie to carry more. "
                 + "Type 'take cookie', then 'eat cookie'.");
         game.printLine("");

@@ -9,7 +9,7 @@ import java.util.List;
  * 查看房间不会移动玩家，也不会取走或重新排列房间内的物品。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class LookHandler implements CommandHandler {
 
@@ -51,10 +51,6 @@ final class LookHandler implements CommandHandler {
         }
 
         game.printLine("Items:");
-        for (Item item : items) {
-            game.printLine("- " + item.getName() + " ("
-                    + item.getWeightInGrams() + " g): "
-                    + item.getDescription());
-        }
+        ItemList.show(game, items, true);
     }
 }

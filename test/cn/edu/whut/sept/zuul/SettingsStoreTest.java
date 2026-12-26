@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  * 验证 {@link SettingsStore} 按设置项保存、读取和采用默认值的行为.
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class SettingsStoreTest extends DatabaseTestSupport {
 

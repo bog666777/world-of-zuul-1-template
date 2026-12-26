@@ -35,7 +35,9 @@
  * 核对位置、物品归属和负重未发生变化。
  * 实际终端的编码选择和退出码由系统测试验证。
  *
+ * <p>{@link ExplorationTest} 检查数量校验、校园路线、储物柜线索及重启后的物品分布。
+ *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 package cn.edu.whut.sept.zuul;

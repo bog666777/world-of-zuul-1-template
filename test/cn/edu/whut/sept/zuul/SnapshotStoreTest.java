@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  * <p>使用实际地图和玩家生成快照，重新连接后核对存档中的全部数据。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class SnapshotStoreTest extends DatabaseTestSupport {
 
@@ -66,7 +66,8 @@ final class SnapshotStoreTest extends DatabaseTestSupport {
         Assertions.assertEquals(List.of("office", "lab",
                 "outside", "theater", "outside"),
                 actual.getRoomHistory());
-        Assertions.assertTrue(actual.getRoomItems().get("outside").isEmpty());
+        Assertions.assertEquals(List.of("umbrella_1"),
+                actual.getRoomItems().get("outside"));
     }
 
     /**

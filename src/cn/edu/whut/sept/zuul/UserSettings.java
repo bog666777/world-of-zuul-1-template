@@ -9,7 +9,7 @@ import java.util.Objects;
  * 读档后仍可使用这里的姓名开始下一局游戏。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class UserSettings {
     /** 初次使用时以 Player 为姓名，关闭自动查看物品功能. */

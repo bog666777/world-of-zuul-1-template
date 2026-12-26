@@ -5,7 +5,7 @@ import java.util.Scanner;
 /**
  * 从指定的输入读取器中读取一行文本，并将其解析为 {@link Command} 对象.
  *
- * <p>解析器按空白字符分隔单词，保留前两个单词并记录是否还有其他单词。
+ * <p>解析器按空白字符分隔单词，保留命令词和主参数，解析可选件数并标记多余输入。
  * 第一个单词交给 {@link CommandWords} 检查，
  * 第二个单词由具体的命令处理器解释。
  *
@@ -13,7 +13,7 @@ import java.util.Scanner;
  * 并将方向 {@code east} 保存在命令对象中。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 public class Parser {
     /** 用于识别合法命令词的命令注册表. */
@@ -53,7 +53,7 @@ public class Parser {
      *
      * <p>空白行、含解码替换字符的输入和无法识别的命令都产生未知命令对象。
      * 即使第一个单词未被识别，解析器仍会保留输入中的第二个单词。
-     * 只记录是否存在第三个单词，由各命令处理器决定是否接受多余参数。
+     * 取放命令可将第三个单词作为件数，提供更多单词时标记为无效数量。
      *
      * @return 本次输入对应的命令对象，未知命令的命令词为 {@code null}
      * @throws java.util.NoSuchElementException 如果输入已结束且没有下一行
@@ -62,7 +62,7 @@ public class Parser {
     public Command getCommand() {
         String word1 = null;
         String word2 = null;
-        boolean extraWords = false;
+        String quantity = null;
 
         String inputLine = reader.nextLine();
         // 拒绝含有替换字符的整行，避免不同的存档名被解码为同一个名称。
@@ -77,13 +77,18 @@ public class Parser {
 
                 if (tokenizer.hasNext()) {
                     word2 = tokenizer.next();
-                    extraWords = tokenizer.hasNext();
+                    if (tokenizer.hasNext()) {
+                        quantity = tokenizer.next();
+                        if (tokenizer.hasNext()) {
+                            quantity = "";
+                        }
+                    }
                 }
             }
         }
 
         // 未注册的命令词统一使用 null 表示，同时保留可能存在的参数。
         String word = commands.isCommand(word1) ? word1 : null;
-        return new Command(word, word2, extraWords);
+        return new Command(word, word2, quantity);
     }
 }

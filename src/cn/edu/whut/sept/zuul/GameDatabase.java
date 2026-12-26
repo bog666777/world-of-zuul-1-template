@@ -18,14 +18,14 @@ import java.util.Objects;
  * 调用方使用完连接后负责关闭连接。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class GameDatabase {
     /** 数据库文件头中的应用标识，对应字母 ZUUL. */
     private static final int APPLICATION_ID = 0x5A55554C;
 
     /** 当前支持的数据库表结构版本. */
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
 
     /**
      * 每份存档记录一名玩家，允许先写入存档信息，再写入其房间清单.
@@ -125,7 +125,7 @@ final class GameDatabase {
     /**
      * 打开一个独立连接，必要时创建父目录和数据库表.
      *
-     * <p>仅初始化空数据库。遇到其他应用的数据库或无法识别的表结构版本时，
+     * <p>初始化空数据库并升级已知旧版本。遇到其他应用的数据库或未知版本时，
      * 关闭连接并报告错误，避免覆盖已有数据。
      *
      * @return 已启用外键检查并处于自动提交模式的连接，由调用方关闭
@@ -148,11 +148,14 @@ final class GameDatabase {
             int app = readInt(statement, "PRAGMA application_id");
             int version = readInt(statement, "PRAGMA user_version");
             String hasSchema = "SELECT EXISTS(SELECT 1 FROM sqlite_schema)";
-            if (app == 0 && version == 0
-                    && readInt(statement, hasSchema) == 0) {
-                createSchema(connection, statement);
-            } else if (app != APPLICATION_ID || version != SCHEMA_VERSION) {
+            boolean fresh = app == 0 && version == 0
+                    && readInt(statement, hasSchema) == 0;
+            if (!fresh && (app != APPLICATION_ID
+                    || version < 1 || version > SCHEMA_VERSION)) {
                 throw new SQLException("Unsupported Zuul database.");
+            }
+            if (version < SCHEMA_VERSION) {
+                prepareSchema(connection, statement, version);
             }
             return connection;
         } catch (SQLException | RuntimeException error) {
@@ -184,24 +187,37 @@ final class GameDatabase {
     }
 
     /**
-     * 在同一事务中创建全部表和索引，并写入应用标识及表结构版本.
+     * 在同一事务中创建或升级表结构，原有存档保留对应的校园版本.
      *
      * @param connection 新打开的数据库连接
      * @param statement 该连接上用于执行建表语句的对象
+     * @param version 原有表结构版本，新库为零
      * @throws SQLException 如果建表或提交失败
      */
-    private static void createSchema(final Connection connection,
-                                     final Statement statement)
+    private static void prepareSchema(final Connection connection,
+                                      final Statement statement,
+                                      final int version)
             throws SQLException {
         connection.setAutoCommit(false);
         try {
-            statement.executeUpdate(CREATE_SAVE);
-            statement.executeUpdate(CREATE_ROOM);
-            statement.executeUpdate(CREATE_HISTORY);
-            statement.executeUpdate(CREATE_ITEM);
-            statement.executeUpdate(CREATE_INVENTORY_INDEX);
-            statement.executeUpdate(CREATE_SETTING);
-            statement.execute("PRAGMA application_id = " + APPLICATION_ID);
+            if (version == 0) {
+                statement.executeUpdate(CREATE_SAVE);
+                statement.executeUpdate(CREATE_ROOM);
+                statement.executeUpdate(CREATE_HISTORY);
+                statement.executeUpdate(CREATE_ITEM);
+                statement.executeUpdate(CREATE_INVENTORY_INDEX);
+                statement.executeUpdate(CREATE_SETTING);
+                statement.execute("PRAGMA application_id = "
+                        + APPLICATION_ID);
+            }
+            if (version < 2) {
+                statement.executeUpdate("ALTER TABLE game_save ADD COLUMN "
+                        + "world_version INTEGER NOT NULL DEFAULT 1 "
+                        + "CHECK (world_version IN (1, 2))");
+                statement.executeUpdate("ALTER TABLE game_save ADD COLUMN "
+                        + "locker_open INTEGER NOT NULL DEFAULT 0 "
+                        + "CHECK (locker_open IN (0, 1))");
+            }
             statement.execute("PRAGMA user_version = " + SCHEMA_VERSION);
             connection.commit();
         } catch (SQLException error) {

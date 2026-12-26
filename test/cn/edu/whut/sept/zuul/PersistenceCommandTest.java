@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * 核对不同中文存档之间的隔离，以及名称含隐藏空格时的处理结果。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class PersistenceCommandTest extends DatabaseTestSupport {
 
