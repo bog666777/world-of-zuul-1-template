@@ -70,6 +70,6 @@
  * 提交成功后显示胜利信息并结束游戏，提交失败时给出提示并继续等待命令。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 package cn.edu.whut.sept.zuul;

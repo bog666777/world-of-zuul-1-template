@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * 只传入数据库文件路径，由游戏在需要时创建目录和数据表。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 abstract class DatabaseTestSupport {
 

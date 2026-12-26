@@ -38,6 +38,6 @@
  * <p>{@link ExplorationTest} 检查数量校验、校园路线、储物柜线索及重启后的物品分布。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 package cn.edu.whut.sept.zuul;

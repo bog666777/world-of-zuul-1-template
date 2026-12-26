@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 玩家可以继续探索、拾取物品并再次尝试。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class SubmitHandler implements CommandHandler {
 

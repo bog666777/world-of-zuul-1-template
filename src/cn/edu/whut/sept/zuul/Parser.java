@@ -13,7 +13,7 @@ import java.util.Scanner;
  * 并将方向 {@code east} 保存在命令对象中。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 public class Parser {
     /** 用于识别合法命令词的命令注册表. */

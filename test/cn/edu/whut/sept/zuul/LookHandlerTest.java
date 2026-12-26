@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  * <p>为每个用例提供独立的房间，通过内存输出流读取命令的执行结果。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class LookHandlerTest {
 

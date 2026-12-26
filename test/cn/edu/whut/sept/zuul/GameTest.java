@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * 区分成功提交、主动退出和输入结束，使用临时数据库验证读档后仍能通关。
  *
  * @author 彭鸿伟
- * @version 1.0.0
+ * @version 1.1.0
  */
 final class GameTest extends DatabaseTestSupport {
 
