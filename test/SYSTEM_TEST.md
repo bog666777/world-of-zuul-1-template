@@ -23,7 +23,7 @@
 
 | 编号 | 测试目标 | 操作 | 预期结果 |
 | --- | --- | --- | --- |
-| SYS-01 | 首次启动与帮助 | 启动后输入 `help` → `settings` → `quit` | 显示任务目标和正门的东、南、西三个出口。帮助列出 17 个命令。默认姓名为 Player，自动查看关闭。退出时显示告别信息，退出码为 0。 |
+| SYS-01 | 首次启动与帮助 | 启动后输入 `help` → `settings` → `quit` | 显示任务目标和正门的东、南、西三个出口。帮助列出 20 个命令。默认姓名为 Player，自动查看关闭。退出时显示告别信息，退出码为 0。 |
 | SYS-02 | 无效输入后继续游戏 | 输入空行，再输入 `east` → `go` → `go north` → `look` → `go east` → `back` → `back` | 前四次输入均有提示，位置仍为正门。向东进入讲堂后，一次回退返回正门，再次回退提示没有历史记录。 |
 | SYS-03 | 结束输入 | 分三次启动，分别在首次提示符、输入空行后、执行 `take key` → `save end` 后结束输入。最后重启并执行 `load end` → `items`。 | 空行后仍可输入。三次结束输入时退出码均为 0，不显示异常堆栈或胜利信息。读档后钥匙仍在背包。 |
 
@@ -96,3 +96,14 @@
 | SYS-18 | `go west` → `open locker` → `back` → `take key` → `go west` → `open locker` → `drop key` → `save bar`，重启后 `load bar` → `open locker` | 第一次提示需要钥匙，第二次指出饼干所在房间。读档后不带钥匙也能再次查看。去提示的房间核对饼干。 |
 | SYS-19 | `go east` → `take chalk 3` → `drop chalk 2` → `take chalk 0` → `take chalk 3` → `drop all 2` → `save split`，重启后 `load split` → `items` | 三条错误命令均不改变库存。房间两支粉笔共 10 克，背包一支重 5 克。 |
 | SYS-20 | 用 1.0.0 在独立目录取得并吃掉饼干，带着钥匙在讲堂 `save old`。改用新版 `load old` → `items` → `take chalk` → `save old`，重启再读档。 | 位置、钥匙及 1000 克上限保留。初次有三支粉笔，重存后房间两支、背包一支，不会重复添加。 |
+
+## 本地账号
+
+每组使用临时口令。每次输入 `register` 或 `login` 并看到口令提示后，单独在下一行输入口令。切勿在日志里记录实际口令。
+
+| 编号 | 操作 | 预期结果 |
+| --- | --- | --- |
+| SYS-21 | `register 小林`，重复注册并换一个口令。依次用新口令和原口令登录，输入 `settings`。 | 重复注册失败，新口令不能登录，原口令可登录，账号为小林。 |
+| SYS-22 | 游客在正门 `name GuestOne` → `save day`，注册并登录 A，`name Alpha` → `go east` → `save day` → `logout` → `settings` → `load day`。重启后登录 A，再读 day。 | 游客仍叫 GuestOne 且在正门，A 仍叫 Alpha 且在讲堂。 |
+| SYS-23 | 注册 A 和 B。登录 A，`take key` → `go south` → `autolook on` → `save`，退出账号后登录 B，`load` → `settings` → `items` → `go west` → `save`。分别登录两个账号读档。 | B 首次没有存档，背包为空且自动查看关闭。重启后 A 在实验室并持有钥匙，B 在酒吧。 |
+| SYS-24 | `take map` → `go east` → `register ../bad` → `login A extra`，尝试登录不存在的账号，然后 `map` → `back` → `map`。在注册口令提示时结束输入。 | 无效输入不改变位置，依次显示讲堂、正门，口令输入结束时正常退出。 |
