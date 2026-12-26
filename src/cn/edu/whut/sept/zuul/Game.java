@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Scanner;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 /**
@@ -44,17 +45,29 @@ public class Game {
     /** 用于显示游戏信息、输入提示及命令执行结果的输出流. */
     private final PrintStream output;
 
+    /** 共享游客存档与账号索引，始终指向原始数据库. */
+    private final GameDatabase guest;
+
+    /** 创建每一局新校园时使用的随机数生成器. */
+    private final RandomGenerator generator;
+
+    /** 当前本地账号，游客模式为 null. */
+    private String account;
+
+    /** 控制台提供无回显输入，重定向和测试时复用原扫描器. */
+    private Supplier<char[]> passwordReader;
+
     /** 本局游戏的玩家，负责移动以及在房间和背包之间转移物品. */
-    private final Player player;
+    private Player player;
 
     /** 本局游戏的校园地图，保存房间、物品及相应的胜利条件. */
-    private final Campus campus;
+    private Campus campus;
 
     /** 本局使用的数据库，实际读写时才打开连接. */
-    private final GameDatabase database;
+    private GameDatabase database;
 
     /** 分别保存玩家姓名及自动查看物品的开关，独立于游戏存档. */
-    private final SettingsStore settingsStore;
+    private SettingsStore settingsStore;
 
     /** 当前生效的用户设置，启动时由程序入口请求读取. */
     private UserSettings settings = UserSettings.DEFAULTS;
@@ -102,14 +115,38 @@ public class Game {
     Game(final CommandWords registry, final Scanner input,
          final PrintStream out, final RandomGenerator random,
          final GameDatabase storage) {
-        database = Objects.requireNonNull(storage, "storage");
-        settingsStore = new SettingsStore(database);
+        guest = Objects.requireNonNull(storage, "storage");
+        generator = random;
+        passwordReader = () -> {
+            out.print("Password: ");
+            out.flush();
+            return input.hasNextLine() ? input.nextLine().toCharArray() : null;
+        };
         commands = registry;
         parser = new Parser(commands, input);
         output = out;
 
-        campus = new Campus(random);
-        player = new Player(settings.getPlayerName(), campus.getStartingRoom());
+        startSession(null, guest, UserSettings.DEFAULTS);
+    }
+
+    /**
+     * 为指定身份创建全新的校园、玩家和存储对象.
+     *
+     * @param user 账号名，游客为 null
+     * @param storage 该身份的游戏数据库
+     * @param preferences 该身份的用户设置
+     */
+    private void startSession(final String user, final GameDatabase storage,
+                              final UserSettings preferences) {
+        Campus fresh = new Campus(generator);
+        Player next = new Player(preferences.getPlayerName(),
+                fresh.getStartingRoom());
+        account = user;
+        database = storage;
+        settingsStore = new SettingsStore(storage);
+        settings = preferences;
+        campus = fresh;
+        player = next;
     }
 
     /**
@@ -362,5 +399,88 @@ public class Game {
      */
     void showCommands() {
         output.println(commands.getCommandList());
+    }
+
+    /**
+     * 使用真实终端提供的无回显口令读取方式.
+     *
+     * @param reader 独立口令输入
+     */
+    void usePasswordReader(final Supplier<char[]> reader) {
+        passwordReader = Objects.requireNonNull(reader, "reader");
+    }
+
+    /**
+     * 从命令之后的一行读取口令，不交给命令解析器.
+     *
+     * @return 口令字符，输入流结束时为 null
+     */
+    char[] readPassword() {
+        return passwordReader.get();
+    }
+
+    /**
+     * 区分账号名和可随存档恢复的角色姓名.
+     *
+     * @return 本地账号名，游客为 null
+     */
+    String getAccount() {
+        return account;
+    }
+
+    /**
+     * 注册成功后仍保留当前进度，由玩家决定何时登录.
+     *
+     * @param user 账号名
+     * @param secret 口令
+     * @return 成功创建时返回 true
+     * @throws SQLException 如果写入账号失败
+     */
+    boolean register(final String user, final char[] secret)
+            throws SQLException {
+        return new AccountStore(guest).register(user, secret);
+    }
+
+    /**
+     * 只在身份验证和目标设置读取成功后进入账号.
+     *
+     * @param user 账号名
+     * @param secret 口令
+     * @return 身份验证成功且完成切换时返回 true
+     * @throws SQLException 如果数据库访问失败
+     */
+    boolean login(final String user, final char[] secret)
+            throws SQLException {
+        Optional<GameDatabase> profile =
+                new AccountStore(guest).authenticate(user, secret);
+        if (account != null || profile.isEmpty()) {
+            return false;
+        }
+        switchProfile(user, profile.get());
+        return true;
+    }
+
+    /**
+     * 退出账号并重新进入游客模式.
+     *
+     * @throws SQLException 如果游客数据库无法读取
+     */
+    void logout() throws SQLException {
+        if (account != null) {
+            switchProfile(null, guest);
+        }
+    }
+
+    /**
+     * 先加载目标设置，再替换当前游戏，读取失败时保留原身份及进度.
+     *
+     * @param user 目标账号名，游客为 null
+     * @param target 目标数据库
+     * @throws SQLException 如果读取目标设置或保存当前进度失败
+     */
+    private void switchProfile(final String user, final GameDatabase target)
+            throws SQLException {
+        UserSettings preferences = new SettingsStore(target).load();
+        startSession(user, target, preferences);
     }
 }

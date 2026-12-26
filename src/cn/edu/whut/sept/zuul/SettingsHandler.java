@@ -27,6 +27,9 @@ final class SettingsHandler implements CommandHandler {
             game.printLine("Type 'settings' without an argument.");
             return false;
         }
+        if (game.getAccount() != null) {
+            game.printLine("Account: " + game.getAccount());
+        }
         UserSettings settings = game.getSettings();
         game.printLine("Current player: " + game.getPlayer().getName());
         game.printLine("Name for new games: " + settings.getPlayerName());
