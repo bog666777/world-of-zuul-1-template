@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -129,8 +130,9 @@ final class SnapshotStore {
         String delete = "DELETE FROM game_save WHERE slot = ?";
         String insert = "INSERT INTO game_save "
                 + "(slot, player_name, current_room_id, max_weight, "
-                + "world_version, locker_open) "
-                + "VALUES (?, ?, ?, ?, 2, ?)";
+                + "world_version, locker_open, saved_at) "
+                + "VALUES (?, ?, ?, ?, 2, ?, "
+                + "strftime('%Y-%m-%dT%H:%M:%fZ','now'))";
         try (PreparedStatement remove = connection.prepareStatement(delete);
              PreparedStatement save = connection.prepareStatement(insert)) {
             remove.setString(1, slot);
@@ -367,5 +369,30 @@ final class SnapshotStore {
             items.add(row.getString("item_id"));
         });
         return inventory;
+    }
+
+    /**
+     * 按保存时间从新到旧读取存档目录，旧存档没有时间时保留未知标记.
+     *
+     * @param source 当前玩家的数据库
+     * @return 存档标识到 UTC 保存时间的有序映射
+     * @throws SQLException 如果目录读取失败
+     */
+    static Map<String, String> listSaves(final GameDatabase source)
+            throws SQLException {
+        Map<String, String> entries = new LinkedHashMap<>();
+        if (source.isMissing()) {
+            return entries;
+        }
+        String sql = "SELECT slot, COALESCE(saved_at, 'unknown') AS stamp "
+                + "FROM game_save ORDER BY saved_at DESC, slot";
+        try (Connection db = source.openConnection();
+             PreparedStatement query = db.prepareStatement(sql);
+             ResultSet rows = query.executeQuery()) {
+            while (rows.next()) {
+                entries.put(rows.getString("slot"), rows.getString("stamp"));
+            }
+        }
+        return entries;
     }
 }

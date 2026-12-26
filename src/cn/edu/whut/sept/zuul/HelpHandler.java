@@ -38,6 +38,7 @@ final class HelpHandler implements CommandHandler {
         game.printLine("");
         game.printLine("Type 'save' for the default slot or 'save <name>' "
                 + "for a named slot.");
+        game.printLine("Type 'saves' to list slots and save times in UTC.");
         game.printLine("Use a single word for the name. "
                 + "Saving to the same slot replaces its contents.");
         game.printLine("");

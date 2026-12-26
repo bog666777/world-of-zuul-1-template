@@ -40,6 +40,7 @@ public class CommandWords {
         register("register", new AccountHandler());
         register("login", new AccountHandler());
         register("logout", new AccountHandler());
+        register("saves", new SavesHandler());
     }
 
     /**

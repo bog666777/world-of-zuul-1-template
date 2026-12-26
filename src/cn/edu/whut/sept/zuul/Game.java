@@ -2,6 +2,7 @@ package cn.edu.whut.sept.zuul;
 
 import java.io.PrintStream;
 import java.sql.SQLException;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Scanner;
@@ -35,6 +36,9 @@ import java.util.random.RandomGenerator;
 public class Game {
     /** 玩家未指定存档名时使用的默认标识. */
     static final String DEFAULT_SLOT = "default";
+
+    /** 内部存档名包含空格，与任何单词形式的手动存档名隔离. */
+    static final String AUTO_SLOT = "auto save";
 
     /** 与命令解析器共享的注册表，用于查找处理器及列出可用命令. */
     private final CommandWords commands;
@@ -484,5 +488,24 @@ public class Game {
             throws SQLException {
         UserSettings preferences = new SettingsStore(target).load();
         startSession(user, target, preferences);
+    }
+
+    /**
+     * 列出当前身份可用的手动和自动存档.
+     *
+     * @throws SQLException 如果存档目录读取失败
+     */
+    void listSaves() throws SQLException {
+        Map<String, String> entries = SnapshotStore.listSaves(database);
+        if (entries.isEmpty()) {
+            printLine("No saved games yet. Type 'save' to mark your place.");
+            return;
+        }
+        printLine("Saved games (UTC):");
+        entries.forEach((slot, time) -> {
+            String label = AUTO_SLOT.equals(slot)
+                    ? "[continue]" : "load " + slot;
+            printLine("- " + label + " | " + time);
+        });
     }
 }
