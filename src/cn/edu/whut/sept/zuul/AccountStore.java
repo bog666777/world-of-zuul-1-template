@@ -18,7 +18,7 @@ import javax.crypto.spec.PBEKeySpec;
  * 在游客数据库中注册本地账号并验证口令，账号名区分大小写.
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class AccountStore {
 

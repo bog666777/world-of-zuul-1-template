@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
  * 验证批量操作、校园路线、储物柜及跨局读档.
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class ExplorationTest extends DatabaseTestSupport {
 

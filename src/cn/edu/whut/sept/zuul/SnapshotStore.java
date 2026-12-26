@@ -22,7 +22,7 @@ import java.util.Set;
  * 对照本局地图检查移动路线、物品归属和负重状态。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class SnapshotStore {
     /** 提供已启用外键检查的数据库连接. */

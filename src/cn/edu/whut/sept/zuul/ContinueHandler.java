@@ -6,7 +6,7 @@ import java.sql.SQLException;
  * 恢复当前身份最近一次自动保存的游戏.
  *
  * @author 彭鸿伟
- * @version 1.3.0-SNAPSHOT
+ * @version 1.3.0
  */
 final class ContinueHandler implements CommandHandler {
 

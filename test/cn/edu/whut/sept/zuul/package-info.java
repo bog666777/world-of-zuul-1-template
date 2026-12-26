@@ -42,6 +42,6 @@
  * <p>{@link AutoSaveTest} 覆盖退出、续玩、自动存档隔离、时间显示和写入失败回滚。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 package cn.edu.whut.sept.zuul;

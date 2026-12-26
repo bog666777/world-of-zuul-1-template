@@ -15,7 +15,7 @@ import java.util.Set;
  * 已食用的魔法饼干不会出现在任何物品列表中，负重上限应与此一致。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class GameSnapshot {
     /** 酒吧储物柜是否已解锁. */

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  * 检查无效快照时，目标玩家已有移动历史和背包物品。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class GameSnapshotTest {
 

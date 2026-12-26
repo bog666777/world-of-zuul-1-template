@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * {@link Player} 负责更新位置，处理器在发生传送时额外显示提示。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 final class GoHandler implements CommandHandler {
 

@@ -6,7 +6,7 @@ import java.sql.SQLException;
  * 列出当前身份的存档和保存时间.
  *
  * @author 彭鸿伟
- * @version 1.3.0-SNAPSHOT
+ * @version 1.3.0
  */
 final class SavesHandler implements CommandHandler {
 

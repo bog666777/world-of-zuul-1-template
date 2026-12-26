@@ -9,7 +9,7 @@ import java.util.Objects;
  * 同名的不同物品可以存放在同一个房间中。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 public final class Item {
 

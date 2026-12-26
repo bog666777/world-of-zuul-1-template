@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * 验证自动存档生命周期、时间戳及失败时的保护.
  *
  * @author 彭鸿伟
- * @version 1.3.0-SNAPSHOT
+ * @version 1.3.0
  */
 final class AutoSaveTest extends DatabaseTestSupport {
 

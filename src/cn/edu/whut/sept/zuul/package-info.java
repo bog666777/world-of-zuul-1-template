@@ -78,6 +78,6 @@
  * 新游戏未发生变化时退出，不覆盖旧的自动存档。通关不改写已有存档。
  *
  * @author 彭鸿伟
- * @version 1.2.0
+ * @version 1.3.0
  */
 package cn.edu.whut.sept.zuul;
