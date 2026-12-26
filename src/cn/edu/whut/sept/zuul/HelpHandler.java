@@ -30,6 +30,9 @@ final class HelpHandler implements CommandHandler {
                 + "to check your load.");
         game.printLine("Use 'take <item> [count]' or "
                 + "'drop <item> [count]'. The default count is one.");
+        game.printLine("Carry the map and type 'map' to see routes.");
+        game.printLine("Bring the key to the pub. 'open locker' "
+                + "reveals a clue about the cookie.");
         game.printLine("Find the magic cookie to carry more. "
                 + "Type 'take cookie', then 'eat cookie'.");
         game.printLine("");

@@ -48,7 +48,7 @@ final class Campus {
         Room theater = new Room("in a lecture theater",
                 "A half-finished proof fills the blackboard.");
         Room pub = new Room("in the campus pub",
-                "A brass locker hangs by the dartboard.");
+                "A dart points to a brass locker. Try 'open locker'.");
         Room lab = new Room("in a computing lab",
                 "Fans hum. Someone taped 'OFFICE' to the east door.");
         Room office = new Room("in the computing admin office",
@@ -76,8 +76,9 @@ final class Campus {
         office.setExit("east", portal);
 
         // 地图初始化时只放置一次，玩家再次进入房间时保留原有物品。
-        final Item map = new Item("map", "A folded campus map.", 20);
-        final Item key = new Item("key", "A small brass key.", 35);
+        final Item map = new Item("map",
+                "Frayed at the folds. Pick it up and type 'map'.", 20);
+        final Item key = new Item("key", "A brass key stamped 'Pub'.", 35);
         final Item book = new Item("book",
                 "Your student ID is scrawled inside the cover.", 650);
         final Item report = new Item("report",

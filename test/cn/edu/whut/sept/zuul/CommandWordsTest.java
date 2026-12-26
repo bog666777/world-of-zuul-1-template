@@ -42,6 +42,8 @@ final class CommandWordsTest {
         Assertions.assertTrue(commands.isCommand("name"));
         Assertions.assertTrue(commands.isCommand("autolook"));
         Assertions.assertTrue(commands.isCommand("settings"));
+        Assertions.assertTrue(commands.isCommand("map"));
+        Assertions.assertTrue(commands.isCommand("open"));
 
         Assertions.assertInstanceOf(
                 GoHandler.class, commands.getHandler("go"));
@@ -73,6 +75,10 @@ final class CommandWordsTest {
                 AutoLookHandler.class, commands.getHandler("autolook"));
         Assertions.assertInstanceOf(
                 SettingsHandler.class, commands.getHandler("settings"));
+        Assertions.assertInstanceOf(
+                MapHandler.class, commands.getHandler("map"));
+        Assertions.assertInstanceOf(
+                OpenHandler.class, commands.getHandler("open"));
     }
 
     /**
@@ -95,7 +101,9 @@ final class CommandWordsTest {
         String[] expected = {
             "go", "quit", "help", "look", "take",
             "drop", "items", "eat", "back", "submit", "save", "load",
-            "name", "autolook", "settings"
+            "name", "autolook", "settings",
+            "map",
+            "open"
         };
 
         String[] actual = commands.getCommandList()
