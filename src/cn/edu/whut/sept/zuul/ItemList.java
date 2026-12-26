@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
  * 按首次出现的顺序合并同规格物品，仅用于显示，不改变存档标识.
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class ItemList {
 

@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 携带校园地图时显示路线、传送入口和当前位置.
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class MapHandler implements CommandHandler {
 

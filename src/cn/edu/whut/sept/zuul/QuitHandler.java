@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 随后主循环继续等待下一条命令。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class QuitHandler implements CommandHandler {
 

@@ -8,7 +8,7 @@ import java.sql.SQLException;
  * <p>关闭自动查看后，玩家仍可使用 {@code look} 主动查看房间。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class AutoLookHandler implements CommandHandler {
 

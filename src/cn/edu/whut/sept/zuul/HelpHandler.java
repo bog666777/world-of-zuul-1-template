@@ -6,7 +6,7 @@ package cn.edu.whut.sept.zuul;
  * <p>命令列表由当前游戏的注册表提供，新增命令后帮助信息会随之更新。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class HelpHandler implements CommandHandler {
 
@@ -52,6 +52,11 @@ final class HelpHandler implements CommandHandler {
                 + "or hide room items after 'go', 'back' or 'load'.");
         game.printLine("Use 'settings' to check your current name, "
                 + "default name and auto-look setting.");
+        game.printLine("");
+        game.printLine("Use 'register <account>' or 'login <account>'.");
+        game.printLine("Enter the password on the next line. "
+                + "Use 'logout' to return to guest mode.");
+        game.printLine("Save first. Changing accounts starts a new game.");
         game.printLine("");
         game.printLine("Your command words are:");
         game.showCommands();

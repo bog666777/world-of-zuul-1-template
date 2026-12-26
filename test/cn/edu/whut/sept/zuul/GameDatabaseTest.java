@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * 验证 {@link GameDatabase} 的初始化、连接约束及数据库兼容性检查.
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class GameDatabaseTest extends DatabaseTestSupport {
 
@@ -49,7 +49,8 @@ final class GameDatabaseTest extends DatabaseTestSupport {
             }
         }
         Assertions.assertEquals(Set.of("game_save", "saved_room",
-                "room_history", "item_location", "user_setting"), tables);
+                "room_history", "item_location", "user_setting",
+                "local_account"), tables);
         Assertions.assertEquals("Alex", store.load().getPlayerName());
     }
 

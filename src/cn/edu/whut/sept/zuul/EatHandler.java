@@ -7,7 +7,7 @@ package cn.edu.whut.sept.zuul;
  * 只有成功食用背包中的魔法饼干后，负重上限才会提高。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class EatHandler implements CommandHandler {
 

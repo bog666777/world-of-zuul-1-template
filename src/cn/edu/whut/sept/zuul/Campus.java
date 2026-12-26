@@ -14,7 +14,7 @@ import java.util.random.RandomGenerator;
  * 通过标识查到的办公室、教材和实验报告也是本局胜利条件使用的对象。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class Campus {
 

@@ -1,6 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import java.io.Console;
+import java.io.PrintStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
@@ -13,7 +14,7 @@ import java.util.Scanner;
  * 进入主循环前读取用户设置，数据库不存在时使用默认设置。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 public final class Main {
 
@@ -22,29 +23,34 @@ public final class Main {
     }
 
     /**
-     * 选择标准输入的字符集，避免中文姓名和存档名被错误解码.
+     * 检测真正连接终端的控制台，避免重定向时混用输入来源.
      *
      * <p>交互输入采用控制台字符集，文件和管道输入沿用 UTF-8。
      * 部分新版 JDK 在重定向输入时仍会提供控制台对象。
      *
-     * @return 本次游戏读取命令时使用的字符集
+     * @return 交互终端，重定向时为 null
      */
-    private static Charset inputCharset() {
+    private static Console terminalConsole() {
+        // Windows 下部分 JDK 的行编辑器会回显口令，优先使用内置控制台。
+        // 只影响当前 Java 进程，保留启动者显式指定的控制台实现。
+        if (System.getProperty("os.name", "").startsWith("Windows")) {
+            System.getProperties().putIfAbsent("jdk.console", "java.base");
+        }
         Console console = System.console();
         if (console == null) {
-            return StandardCharsets.UTF_8;
+            return null;
         }
 
         try {
             // JDK 17 没有 isTerminal 方法，通过反射兼容新旧版本。
             boolean terminal = (boolean) Console.class
                     .getMethod("isTerminal").invoke(console);
-            return terminal ? console.charset() : StandardCharsets.UTF_8;
+            return terminal ? console : null;
         } catch (NoSuchMethodException error) {
             // 旧版 JDK 仅在连接控制台时返回非空对象。
-            return console.charset();
+            return console;
         } catch (ReflectiveOperationException error) {
-            return StandardCharsets.UTF_8;
+            return null;
         }
     }
 
@@ -60,10 +66,19 @@ public final class Main {
         CommandWords commands = new CommandWords();
 
         // 在程序入口指定输入来源和字符集，供整个游戏过程复用。
-        Scanner reader = new Scanner(System.in, inputCharset());
+        Console terminal = terminalConsole();
+        Charset charset = terminal == null
+                ? StandardCharsets.UTF_8 : terminal.charset();
+        Scanner reader = new Scanner(System.in, charset);
 
         // 将运行环境提供的输入输出对象传入游戏。
-        Game game = new Game(commands, reader, System.out);
+        PrintStream output = terminal == null
+                ? new PrintStream(System.out, true, StandardCharsets.UTF_8)
+                : System.out;
+        Game game = new Game(commands, reader, output);
+        if (terminal != null) {
+            game.usePasswordReader(() -> terminal.readPassword("Password: "));
+        }
         game.loadSettings();
         game.play();
     }

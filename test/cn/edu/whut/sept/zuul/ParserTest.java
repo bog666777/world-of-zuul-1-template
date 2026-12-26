@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  * 使用不同编码的字节流验证中文参数及解码失败后的命令处理。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class ParserTest {
 

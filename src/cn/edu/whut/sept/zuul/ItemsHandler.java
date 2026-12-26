@@ -9,7 +9,7 @@ import java.util.List;
  * 查看清单不会转移物品或改变玩家的位置。
  *
  * @author 彭鸿伟
- * @version 1.1.0
+ * @version 1.2.0
  */
 final class ItemsHandler implements CommandHandler {
 
