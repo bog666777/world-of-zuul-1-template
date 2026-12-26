@@ -37,6 +37,9 @@ public class CommandWords {
         register("settings", new SettingsHandler());
         register("map", new MapHandler());
         register("open", new OpenHandler());
+        register("register", new AccountHandler());
+        register("login", new AccountHandler());
+        register("logout", new AccountHandler());
     }
 
     /**

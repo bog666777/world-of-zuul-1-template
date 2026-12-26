@@ -53,6 +53,11 @@ final class HelpHandler implements CommandHandler {
         game.printLine("Use 'settings' to check your current name, "
                 + "default name and auto-look setting.");
         game.printLine("");
+        game.printLine("Use 'register <account>' or 'login <account>'.");
+        game.printLine("Enter the password on the next line. "
+                + "Use 'logout' to return to guest mode.");
+        game.printLine("Save first. Changing accounts starts a new game.");
+        game.printLine("");
         game.printLine("Your command words are:");
         game.showCommands();
         return false;

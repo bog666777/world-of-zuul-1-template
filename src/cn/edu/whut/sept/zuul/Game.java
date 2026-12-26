@@ -309,6 +309,8 @@ public class Game {
         output.println();
         output.println("Welcome to the World of Zuul!");
         showGoal();
+        output.println("You're a guest. For your own saves, "
+                + "use 'register <account>' or 'login <account>'.");
         output.println("Type 'help' if you need help.");
         output.println();
         output.println(getCurrentRoom().getLongDescription());
