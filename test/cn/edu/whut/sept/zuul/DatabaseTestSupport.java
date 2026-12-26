@@ -65,6 +65,8 @@ abstract class DatabaseTestSupport {
                 actual.getRoomHistory());
         Assertions.assertEquals(expected.getInventory(),
                 actual.getInventory());
+        Assertions.assertEquals(expected.isLockerOpen(),
+                actual.isLockerOpen());
         Assertions.assertEquals(expected.getRoomItems(),
                 actual.getRoomItems());
     }

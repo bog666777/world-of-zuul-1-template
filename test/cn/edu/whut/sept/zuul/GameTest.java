@@ -356,7 +356,8 @@ final class GameTest extends DatabaseTestSupport {
                 + "computing admin office."));
         Assertions.assertTrue(log.contains("You still need the report."));
         Assertions.assertTrue(log.endsWith(
-                "> You submit the book and the report. You win!\n"));
+                "> The clerk stamps your report just as the bell rings.\n"
+                + "You submit the book and the report. You win!\n"));
         Assertions.assertFalse(log.contains("Good bye."));
     }
 
@@ -384,7 +385,8 @@ final class GameTest extends DatabaseTestSupport {
         Assertions.assertTrue(next.contains("You eat the magic cookie. "
                 + "Your carrying limit is now 1000 g."));
         Assertions.assertTrue(next.endsWith(
-                "> You submit the book and the report. You win!\n"));
+                "> The clerk stamps your report just as the bell rings.\n"
+                + "You submit the book and the report. You win!\n"));
     }
 
     /** 验证读档恢复传送目的地和负重状态，回退一次即可返回办公室提交任务. */
@@ -393,7 +395,10 @@ final class GameTest extends DatabaseTestSupport {
         String first = playUntilEnd(WinCondition.Result.WRONG_ROOM,
                 TO_OFFICE, "autolook on", "go east", "save trip", "quit");
         String theater = "You are in a lecture theater.\nExits: west\n"
-                + "There are no items here.\n";
+                + "A half-finished proof fills the blackboard.\nItems:\n"
+                + "- chalk x3 (5 g each, 15 g total): "
+                + "White chalk for the board.\n"
+                + "- microphone (160 g): A wireless microphone.\n";
         Assertions.assertTrue(first.contains("You have been teleported!\n"
                 + theater + "> Game saved to slot 'trip'."));
 
@@ -405,6 +410,7 @@ final class GameTest extends DatabaseTestSupport {
         Assertions.assertTrue(next.contains(
                 "Backpack total: 730 g (limit: 1000 g)"));
         Assertions.assertTrue(next.endsWith(
-                "> You submit the book and the report. You win!\n"));
+                "> The clerk stamps your report just as the bell rings.\n"
+                + "You submit the book and the report. You win!\n"));
     }
 }

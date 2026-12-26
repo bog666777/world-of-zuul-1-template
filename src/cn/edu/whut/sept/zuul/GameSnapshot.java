@@ -18,6 +18,9 @@ import java.util.Set;
  * @version 1.0.0
  */
 final class GameSnapshot {
+    /** 酒吧储物柜是否已解锁. */
+    private final boolean lockerOpen;
+
     /** 玩家姓名. */
     private final String playerName;
 
@@ -52,6 +55,26 @@ final class GameSnapshot {
                  final int limitInGrams, final List<String> history,
                  final List<String> carried,
                  final Map<String, List<String>> contents) {
+        this(name, location, limitInGrams, history, carried, contents, false);
+    }
+
+    /**
+     * 同时保存背包、房间物品和储物柜开关.
+     *
+     * @param name 玩家姓名
+     * @param location 当前位置
+     * @param limitInGrams 负重上限
+     * @param history 移动历史
+     * @param carried 背包物品
+     * @param contents 房间物品
+     * @param unlocked 储物柜是否已经打开
+     */
+    GameSnapshot(final String name, final String location,
+                 final int limitInGrams, final List<String> history,
+                 final List<String> carried,
+                 final Map<String, List<String>> contents,
+                 final boolean unlocked) {
+        lockerOpen = unlocked;
         playerName = Objects.requireNonNull(name, "name").strip();
         currentRoomId = Objects.requireNonNull(location, "location");
         if (playerName.isEmpty() || limitInGrams < 0) {
@@ -87,7 +110,7 @@ final class GameSnapshot {
                 player.getRoomHistory().stream()
                         .map(campus::getRoomId).toList(),
                 player.getItems().stream().map(campus::getItemId).toList(),
-                contents);
+                contents, campus.isLockerOpen());
         snapshot.validate(campus);
         return snapshot;
     }
@@ -114,6 +137,7 @@ final class GameSnapshot {
         player.restoreState(playerName, location, maxWeightInGrams,
                 history, carried);
         contents.forEach(Room::replaceItems);
+        campus.setLockerOpen(lockerOpen);
     }
 
     /**
@@ -241,5 +265,14 @@ final class GameSnapshot {
      */
     Map<String, List<String>> getRoomItems() {
         return roomItems;
+    }
+
+    /**
+     * 读取储物柜状态.
+     *
+     * @return 已打开时返回 true
+     */
+    boolean isLockerOpen() {
+        return lockerOpen;
     }
 }

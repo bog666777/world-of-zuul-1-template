@@ -46,6 +46,8 @@ final class SubmitHandler implements CommandHandler {
                 game.printLine("You still need the report.");
                 break;
             case READY:
+                game.printLine("The clerk stamps your report "
+                        + "just as the bell rings.");
                 game.printLine("You submit the book and the report. You win!");
                 return true;
             default:

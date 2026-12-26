@@ -66,7 +66,8 @@ final class SnapshotStoreTest extends DatabaseTestSupport {
         Assertions.assertEquals(List.of("office", "lab",
                 "outside", "theater", "outside"),
                 actual.getRoomHistory());
-        Assertions.assertTrue(actual.getRoomItems().get("outside").isEmpty());
+        Assertions.assertEquals(List.of("umbrella_1"),
+                actual.getRoomItems().get("outside"));
     }
 
     /**

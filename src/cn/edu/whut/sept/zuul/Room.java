@@ -19,6 +19,9 @@ public class Room {
     /** 描述当前位置的短语，不包含出口列表. */
     private final String description;
 
+    /** 额外的场景描写，普通测试房间可留空. */
+    private final String scene;
+
     /** 以方向为键、相邻房间为值的出口映射. */
     private final Map<String, Room> exits;
 
@@ -31,6 +34,17 @@ public class Room {
      * @param roomDescription 房间的位置描述，例如 {@code in a lecture theater}
      */
     public Room(final String roomDescription) {
+        this(roomDescription, "");
+    }
+
+    /**
+     * 创建带有场景描写的房间.
+     *
+     * @param roomDescription 位置短语
+     * @param detail 到达或查看时显示的场景
+     */
+    Room(final String roomDescription, final String detail) {
+        scene = detail;
         this.description = roomDescription;
         exits = new HashMap<>();
         items = new ArrayList<>();
@@ -170,7 +184,8 @@ public class Room {
      * @return 第一行为当前位置描述，第二行为以 {@code Exits:} 开头的出口列表
      */
     public String getLongDescription() {
-        return "You are " + description + ".\n" + getExitString();
+        return "You are " + description + ".\n" + getExitString()
+                + (scene.isEmpty() ? "" : "\n" + scene);
     }
 
     /**
@@ -197,5 +212,3 @@ public class Room {
         return exits.get(direction);
     }
 }
-
-

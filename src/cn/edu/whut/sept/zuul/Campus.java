@@ -1,5 +1,6 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +17,9 @@ import java.util.random.RandomGenerator;
  * @version 1.0.0
  */
 final class Campus {
+
+    /** 本局酒吧储物柜是否已被打开. */
+    private boolean lockerOpen;
 
     /** 玩家出发的大学正门外. */
     private final Room outside;
@@ -39,11 +43,16 @@ final class Campus {
      * @param random 用于放置魔法饼干和选择传送目标的随机数生成器
      */
     Campus(final RandomGenerator random) {
-        outside = new Room("outside the main entrance of the university");
-        Room theater = new Room("in a lecture theater");
-        Room pub = new Room("in the campus pub");
-        Room lab = new Room("in a computing lab");
-        Room office = new Room("in the computing admin office");
+        outside = new Room("outside the main entrance of the university",
+                "Rain taps the gate. A bell rings in the theater to the east.");
+        Room theater = new Room("in a lecture theater",
+                "A half-finished proof fills the blackboard.");
+        Room pub = new Room("in the campus pub",
+                "A brass locker hangs by the dartboard.");
+        Room lab = new Room("in a computing lab",
+                "Fans hum. Someone taped 'OFFICE' to the east door.");
+        Room office = new Room("in the computing admin office",
+                "The clerk inks a stamp. The east door glows blue.");
 
         // 办公室是传送入口所在的房间，不作为本次传送的目标。
         Room portal = new TeleportRoom("in a teleport room",
@@ -69,17 +78,23 @@ final class Campus {
         // 地图初始化时只放置一次，玩家再次进入房间时保留原有物品。
         final Item map = new Item("map", "A folded campus map.", 20);
         final Item key = new Item("key", "A small brass key.", 35);
-        final Item book = new Item("book", "A programming textbook.", 650);
-        final Item report = new Item("report", "A printed lab report.", 80);
+        final Item book = new Item("book",
+                "Your student ID is scrawled inside the cover.", 650);
+        final Item report = new Item("report",
+                "Your lab results, minus one approval stamp.", 80);
         final Item cookie = Item.createMagicCookie();
-        items = Map.of("campus_map", map, "brass_key", key,
+        Map<String, Item> stock = new HashMap<>(Map.of(
+                "campus_map", map, "brass_key", key,
                 "textbook", book, "lab_report", report,
-                "magic_cookie", cookie);
+                "magic_cookie", cookie));
 
         outside.addItem(map);
         outside.addItem(key);
         theater.addItem(book);
         lab.addItem(report);
+
+        CampusStock.populate(rooms, stock);
+        items = Map.copyOf(stock);
 
         List<Room> candidates = List.of(theater, pub, lab, office);
         Room cookieRoom = candidates.get(random.nextInt(candidates.size()));
@@ -193,5 +208,23 @@ final class Campus {
             }
         }
         throw new IllegalArgumentException("Object is not on this campus.");
+    }
+
+    /**
+     * 查询本局储物柜.
+     *
+     * @return 已打开时返回 true
+     */
+    boolean isLockerOpen() {
+        return lockerOpen;
+    }
+
+    /**
+     * 记录开柜结果，或恢复存档时的开关状态.
+     *
+     * @param unlocked 是否打开
+     */
+    void setLockerOpen(final boolean unlocked) {
+        lockerOpen = unlocked;
     }
 }

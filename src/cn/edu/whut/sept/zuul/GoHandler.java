@@ -42,6 +42,8 @@ final class GoHandler implements CommandHandler {
         } else {
             // 比较出口与实际到达的房间，无需再次调用 enter 选择目标。
             if (entrance != null && entrance != destination) {
+                game.printLine("Blue light floods the doorway. "
+                        + "The floor drops away.");
                 game.printLine("You have been teleported!");
             }
             game.showArrival(destination);

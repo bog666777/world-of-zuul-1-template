@@ -128,8 +128,9 @@ final class SnapshotStore {
                              final GameSnapshot snapshot) throws SQLException {
         String delete = "DELETE FROM game_save WHERE slot = ?";
         String insert = "INSERT INTO game_save "
-                + "(slot, player_name, current_room_id, max_weight) "
-                + "VALUES (?, ?, ?, ?)";
+                + "(slot, player_name, current_room_id, max_weight, "
+                + "world_version, locker_open) "
+                + "VALUES (?, ?, ?, ?, 2, ?)";
         try (PreparedStatement remove = connection.prepareStatement(delete);
              PreparedStatement save = connection.prepareStatement(insert)) {
             remove.setString(1, slot);
@@ -138,7 +139,8 @@ final class SnapshotStore {
             save.setString(index++, slot);
             save.setString(index++, snapshot.getPlayerName());
             save.setString(index++, snapshot.getCurrentRoomId());
-            save.setInt(index, snapshot.getMaxWeightInGrams());
+            save.setInt(index++, snapshot.getMaxWeightInGrams());
+            save.setBoolean(index, snapshot.isLockerOpen());
             insertRow(save);
         }
     }
@@ -233,11 +235,14 @@ final class SnapshotStore {
      */
     private Optional<GameSnapshot> readSnapshot(final Connection connection)
             throws SQLException {
-        String sql = "SELECT player_name, current_room_id, max_weight "
+        String sql = "SELECT player_name, current_room_id, max_weight, "
+                + "world_version, locker_open "
                 + "FROM game_save WHERE slot = ?";
         String name;
         String location;
         long limit;
+        boolean legacy;
+        boolean unlocked;
         try (PreparedStatement query = connection.prepareStatement(sql)) {
             query.setString(1, slot);
             try (ResultSet row = query.executeQuery()) {
@@ -247,6 +252,8 @@ final class SnapshotStore {
                 name = row.getString("player_name");
                 location = row.getString("current_room_id");
                 limit = row.getLong("max_weight");
+                legacy = row.getInt("world_version") == 1;
+                unlocked = row.getBoolean("locker_open");
             }
         }
 
@@ -257,8 +264,11 @@ final class SnapshotStore {
         }
         List<String> history = readHistory(connection, rooms.keySet());
         List<String> inventory = readItems(connection, rooms);
+        if (legacy) {
+            CampusStock.upgrade(rooms);
+        }
         return Optional.of(new GameSnapshot(name, location, (int) limit,
-                history, inventory, rooms));
+                history, inventory, rooms, unlocked));
     }
 
     /** 处理查询结果中的当前一行，游标由查询方法移动. */
