@@ -23,7 +23,7 @@
 
 | 编号 | 测试目标 | 操作 | 预期结果 |
 | --- | --- | --- | --- |
-| SYS-01 | 首次启动与帮助 | 启动后输入 `help` → `settings` → `quit` | 显示任务目标和正门的东、南、西三个出口。帮助列出 20 个命令。默认姓名为 Player，自动查看关闭。退出时显示告别信息，退出码为 0。 |
+| SYS-01 | 首次启动与帮助 | 启动后输入 `help` → `settings` → `quit` | 显示任务目标和正门的东、南、西三个出口。帮助列出 22 个命令。默认姓名为 Player，自动查看关闭。退出时显示告别信息，退出码为 0。 |
 | SYS-02 | 无效输入后继续游戏 | 输入空行，再输入 `east` → `go` → `go north` → `look` → `go east` → `back` → `back` | 前四次输入均有提示，位置仍为正门。向东进入讲堂后，一次回退返回正门，再次回退提示没有历史记录。 |
 | SYS-03 | 结束输入 | 分三次启动，分别在首次提示符、输入空行后、执行 `take key` → `save end` 后结束输入。最后重启并执行 `load end` → `items`。 | 空行后仍可输入。三次结束输入时退出码均为 0，不显示异常堆栈或胜利信息。读档后钥匙仍在背包。 |
 
@@ -107,3 +107,13 @@
 | SYS-22 | 游客在正门 `name GuestOne` → `save day`，注册并登录 A，`name Alpha` → `go east` → `save day` → `logout` → `settings` → `load day`。重启后登录 A，再读 day。 | 游客仍叫 GuestOne 且在正门，A 仍叫 Alpha 且在讲堂。 |
 | SYS-23 | 注册 A 和 B。登录 A，`take key` → `go south` → `autolook on` → `save`，退出账号后登录 B，`load` → `settings` → `items` → `go west` → `save`。分别登录两个账号读档。 | B 首次没有存档，背包为空且自动查看关闭。重启后 A 在实验室并持有钥匙，B 在酒吧。 |
 | SYS-24 | `take map` → `go east` → `register ../bad` → `login A extra`，尝试登录不存在的账号，然后 `map` → `back` → `map`。在注册口令提示时结束输入。 | 无效输入不改变位置，依次显示讲堂、正门，口令输入结束时正常退出。 |
+
+## 自动存档与继续游戏
+
+| 编号 | 操作 | 预期结果 |
+| --- | --- | --- |
+| SYS-25 | `save` → `go west` → `save auto` → `back` → `go south` → `quit`，重启后 `saves` → `continue` → `load auto` → `load`。 | 三条记录均标明 UTC 时间。自动档、手动 auto 和默认档分别恢复实验室、酒吧、正门。 |
+| SYS-26 | `go east` → `take chalk 2` 后结束输入。重启后只看 `saves` 并退出。再次启动，`continue` → `items` → `back`。 | 只读操作未覆盖进度，仍在讲堂，背包两支粉笔共 10 克，回退到正门。 |
+| SYS-27 | 注册 A。游客 `go west`，登录 A，`go east` → `take book` → `logout` → `continue`。重启后登录 A 并 `continue` → `items`。 | 游客恢复到酒吧。A 恢复到讲堂，背包有 650 克教材。 |
+| SYS-28 | `take key` → `go west` → `open locker` → `drop key` → `quit`。重启执行 `continue now` → `continue` → `open locker` → `items`。 | 拒绝多余参数，续玩后钥匙在酒吧，背包为空，柜子仍能查看。 |
+| SYS-29 | 在正门输入 `go west` → `quit`。新开一局，按 SYS-11 的方法集齐物品并直接通关，中途不退出。再重启并 `continue`。 | 获胜后正常结束，上一次自动存档仍能回到酒吧。 |
