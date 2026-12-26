@@ -57,7 +57,10 @@ final class HelpHandler implements CommandHandler {
         game.printLine("Use 'register <account>' or 'login <account>'.");
         game.printLine("Enter the password on the next line. "
                 + "Use 'logout' to return to guest mode.");
-        game.printLine("Save first. Changing accounts starts a new game.");
+        game.printLine("Switching profiles starts at the gate. "
+                + "Use 'continue' to resume that profile.");
+        game.printLine("Changes auto-save on quit, end of input, "
+                + "login or logout. Manual slots stay separate.");
         game.printLine("");
         game.printLine("Your command words are:");
         game.showCommands();

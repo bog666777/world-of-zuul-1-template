@@ -55,6 +55,9 @@ public class Game {
     /** 创建每一局新校园时使用的随机数生成器. */
     private final RandomGenerator generator;
 
+    /** 新局或最近一次自动存档的基准，手动读档后置空. */
+    private GameSnapshot checkpoint;
+
     /** 当前本地账号，游客模式为 null. */
     private String account;
 
@@ -151,6 +154,7 @@ public class Game {
         settings = preferences;
         campus = fresh;
         player = next;
+        checkpoint = GameSnapshot.capture(campus, player);
     }
 
     /**
@@ -166,6 +170,7 @@ public class Game {
         try {
             settings = settingsStore.load();
             player.rename(settings.getPlayerName());
+            checkpoint = GameSnapshot.capture(campus, player);
         } catch (SQLException error) {
             printLine("Could not read settings. Using default settings.");
         }
@@ -254,7 +259,10 @@ public class Game {
     boolean loadGame(final String slot) throws SQLException {
         SnapshotStore store = new SnapshotStore(database, slot);
         Optional<GameSnapshot> snapshot = store.load();
-        snapshot.ifPresent(this::restoreSnapshot);
+        if (snapshot.isPresent()) {
+            restoreSnapshot(snapshot.get());
+            checkpoint = AUTO_SLOT.equals(slot) ? snapshot.get() : null;
+        }
         return snapshot.isPresent();
     }
 
@@ -299,6 +307,7 @@ public class Game {
 
             if (!parser.hasNextCommand()) {
                 output.println();
+                autoSave();
                 return;
             }
             Command command = parser.getCommand();
@@ -315,6 +324,8 @@ public class Game {
         showGoal();
         output.println("You're a guest. For your own saves, "
                 + "use 'register <account>' or 'login <account>'.");
+        output.println("Pick up where you left off with 'continue'. "
+                + "Type 'saves' to see all slots.");
         output.println("Type 'help' if you need help.");
         output.println();
         output.println(getCurrentRoom().getLongDescription());
@@ -487,6 +498,9 @@ public class Game {
     private void switchProfile(final String user, final GameDatabase target)
             throws SQLException {
         UserSettings preferences = new SettingsStore(target).load();
+        if (!autoSave()) {
+            throw new SQLException("Could not save progress before switch.");
+        }
         startSession(user, target, preferences);
     }
 
@@ -507,5 +521,25 @@ public class Game {
                     ? "[continue]" : "load " + slot;
             printLine("- " + label + " | " + time);
         });
+    }
+
+    /**
+     * 退出或切换身份前保存进度。新局未改变时不覆盖此前的自动存档.
+     *
+     * @return 无需保存或保存成功时返回 true
+     */
+    boolean autoSave() {
+        try {
+            GameSnapshot current = createSnapshot();
+            if (!current.hasSameProgress(checkpoint)) {
+                new SnapshotStore(database, AUTO_SLOT).save(current);
+                checkpoint = current;
+                printLine("Progress auto-saved. Type 'continue' next time.");
+            }
+            return true;
+        } catch (SQLException | IllegalArgumentException error) {
+            printLine("Auto-save failed. Progress was not written.");
+            return false;
+        }
     }
 }

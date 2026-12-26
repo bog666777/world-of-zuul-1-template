@@ -337,7 +337,8 @@ final class GameTest extends DatabaseTestSupport {
                 + "Your carrying limit is 700 g."));
         Assertions.assertTrue(log.contains("You still need the report."));
         Assertions.assertFalse(log.contains("You win!"));
-        Assertions.assertTrue(log.endsWith("> Thank you for playing.  "
+        Assertions.assertTrue(log.endsWith("Progress auto-saved. "
+                + "Type 'continue' next time.\nThank you for playing.  "
                 + "Good bye.\n"));
     }
 
@@ -367,7 +368,8 @@ final class GameTest extends DatabaseTestSupport {
         String log = playUntilEnd(WinCondition.Result.READY,
                 TO_OFFICE, "quit");
 
-        Assertions.assertTrue(log.endsWith("> Thank you for playing.  "
+        Assertions.assertTrue(log.endsWith("Progress auto-saved. "
+                + "Type 'continue' next time.\nThank you for playing.  "
                 + "Good bye.\n"));
         Assertions.assertFalse(log.contains("You win!"));
     }

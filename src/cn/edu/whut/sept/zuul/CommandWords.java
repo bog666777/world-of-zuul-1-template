@@ -41,6 +41,7 @@ public class CommandWords {
         register("login", new AccountHandler());
         register("logout", new AccountHandler());
         register("saves", new SavesHandler());
+        register("continue", new ContinueHandler());
     }
 
     /**

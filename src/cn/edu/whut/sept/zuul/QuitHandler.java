@@ -16,7 +16,7 @@ final class QuitHandler implements CommandHandler {
     }
 
     /**
-     * 检查参数，仅在玩家主动退出时显示告别信息.
+     * 检查参数，在主动退出时尝试自动保存并显示告别信息.
      *
      * @param command 玩家输入的退出命令
      * @param game 用于显示告别信息或参数错误提示的游戏实例
@@ -28,6 +28,7 @@ final class QuitHandler implements CommandHandler {
             game.printLine("Quit what?");
             return false;
         }
+        game.autoSave();
         game.printLine("Thank you for playing.  Good bye.");
         return true;
     }

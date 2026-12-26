@@ -48,6 +48,7 @@ final class CommandWordsTest {
         Assertions.assertTrue(commands.isCommand("login"));
         Assertions.assertTrue(commands.isCommand("logout"));
         Assertions.assertTrue(commands.isCommand("saves"));
+        Assertions.assertTrue(commands.isCommand("continue"));
 
         Assertions.assertInstanceOf(
                 GoHandler.class, commands.getHandler("go"));
@@ -91,6 +92,8 @@ final class CommandWordsTest {
                 AccountHandler.class, commands.getHandler("logout"));
         Assertions.assertInstanceOf(
                 SavesHandler.class, commands.getHandler("saves"));
+        Assertions.assertInstanceOf(
+                ContinueHandler.class, commands.getHandler("continue"));
     }
 
     /**
@@ -119,7 +122,8 @@ final class CommandWordsTest {
             "register",
             "login",
             "logout",
-            "saves"
+            "saves",
+            "continue"
         };
 
         String[] actual = commands.getCommandList()

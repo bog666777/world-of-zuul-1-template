@@ -275,4 +275,20 @@ final class GameSnapshot {
     boolean isLockerOpen() {
         return lockerOpen;
     }
+
+    /**
+     * 比较影响继续游戏的状态，不比较运行时对象的引用.
+     *
+     * @param other 进入本局或读取自动存档时的快照
+     * @return 玩家、移动历史、储物柜及全部物品分布均相同时返回 true
+     */
+    boolean hasSameProgress(final GameSnapshot other) {
+        return other != null && playerName.equals(other.playerName)
+                && currentRoomId.equals(other.currentRoomId)
+                && maxWeightInGrams == other.maxWeightInGrams
+                && lockerOpen == other.lockerOpen
+                && roomHistory.equals(other.roomHistory)
+                && inventory.equals(other.inventory)
+                && roomItems.equals(other.roomItems);
+    }
 }
