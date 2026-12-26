@@ -1,9 +1,14 @@
 package cn.edu.whut.sept.zuul;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Random;
+import java.util.Scanner;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,5 +87,24 @@ abstract class DatabaseTestSupport {
              Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
+    }
+
+    /**
+     * 在同一临时目录内重启游戏，依次输入各行并收集输出.
+     *
+     * @param lines 每行一条输入，可包含空行
+     * @return 将换行符统一为 LF 的游戏输出
+     */
+    final String session(final String... lines) {
+        ByteArrayOutputStream log = new ByteArrayOutputStream();
+        try (Scanner input = new Scanner(String.join("\n", lines));
+             PrintStream output = new PrintStream(log, true,
+                     StandardCharsets.UTF_8)) {
+            Game game = new Game(new CommandWords(), input, output,
+                    new Random(0), database);
+            game.loadSettings();
+            game.play();
+        }
+        return log.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 }
