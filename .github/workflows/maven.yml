@@ -1,0 +1,40 @@
+---
+name: Maven verification
+
+"on":
+  pull_request: {}
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run all tests and build the executable JAR
+        run: ./mvnw -B -ntp -DfailIfNoTests=true verify
+
+      - name: Check saving and loading across two game sessions
+        shell: bash
+        run: |
+          jar="$GITHUB_WORKSPACE/target/world-of-zuul.jar"
+          work=$(mktemp -d)
+          cd "$work" || exit 1
+          printf 'go east\nsave ci\nquit\n' | java -jar "$jar" | tee save.log
+          printf 'load ci\nquit\n' | java -jar "$jar" | tee load.log
+          grep -Fq "Game saved to slot 'ci'." save.log
+          grep -Fq "Game loaded from slot 'ci'." load.log
+          grep -Fq 'You are in a lecture theater.' load.log
