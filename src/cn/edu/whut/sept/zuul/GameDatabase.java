@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.UUID;
 import java.util.Objects;
 
 /**
@@ -25,7 +26,10 @@ final class GameDatabase {
     private static final int APPLICATION_ID = 0x5A55554C;
 
     /** 当前支持的数据库表结构版本. */
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
+
+    /** 本地账号表首次使用的版本号. */
+    private static final int ACCOUNT_SCHEMA = 3;
 
     /**
      * 每份存档记录一名玩家，允许先写入存档信息，再写入其房间清单.
@@ -88,6 +92,15 @@ final class GameDatabase {
             "setting_key TEXT PRIMARY KEY",
             "CHECK (length(trim(setting_key)) > 0),",
             "setting_value TEXT NOT NULL",
+            ") STRICT");
+
+    /** 本地身份索引只保存随机标识、盐及口令验证值. */
+    private static final String CREATE_ACCOUNT = String.join(" ",
+            "CREATE TABLE local_account (",
+            "username TEXT PRIMARY KEY,",
+            "profile_id TEXT NOT NULL UNIQUE,",
+            "salt BLOB NOT NULL CHECK (length(salt) = 16),",
+            "verifier BLOB NOT NULL CHECK (length(verifier) = 32)",
             ") STRICT");
 
     /** 首次连接时需要打开或创建的数据库文件. */
@@ -218,6 +231,9 @@ final class GameDatabase {
                         + "locker_open INTEGER NOT NULL DEFAULT 0 "
                         + "CHECK (locker_open IN (0, 1))");
             }
+            if (version < ACCOUNT_SCHEMA) {
+                statement.executeUpdate(CREATE_ACCOUNT);
+            }
             statement.execute("PRAGMA user_version = " + SCHEMA_VERSION);
             connection.commit();
         } catch (SQLException error) {
@@ -229,5 +245,16 @@ final class GameDatabase {
             throw error;
         }
         connection.setAutoCommit(true);
+    }
+
+    /**
+     * 用系统生成的标识定位本地账号的存档库，不将玩家输入拼入路径.
+     *
+     * @param id 注册时分配的标识
+     * @return 当前数据目录中独立的游戏数据库
+     */
+    GameDatabase profile(final UUID id) {
+        Objects.requireNonNull(id, "id");
+        return new GameDatabase(file.resolveSibling("profile-" + id + ".db"));
     }
 }

@@ -49,7 +49,8 @@ final class GameDatabaseTest extends DatabaseTestSupport {
             }
         }
         Assertions.assertEquals(Set.of("game_save", "saved_room",
-                "room_history", "item_location", "user_setting"), tables);
+                "room_history", "item_location", "user_setting",
+                "local_account"), tables);
         Assertions.assertEquals("Alex", store.load().getPlayerName());
     }
 
