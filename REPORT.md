@@ -1,5 +1,80 @@
 # World of Zuul 实践报告
 
+## 目录
+
+1. [项目版本管理与开发流程](#项目版本管理与开发流程)
+2. [原版运行验证](#原版运行验证)
+3. [原版代码结构及部件组成](#原版代码结构及部件组成)
+4. [样例工程的代码标注与规范检查](#样例工程的代码标注与规范检查)
+5. [样例工程的设计分析与重构](#样例工程的设计分析与重构)
+6. [游戏功能扩充与实现](#游戏功能扩充与实现)
+7. [单元测试](#单元测试)
+8. [系统测试](#系统测试)
+
+## 项目版本管理与开发流程
+
+### 1. 分支管理策略
+
+本项目使用 Git 进行版本管理，通过 GitHub 远程仓库保存开发成果及版本变更记录。
+
+在样例工程分析阶段，主要在 `master` 分支完成工程运行验证、代码结构分析及 UML 类图绘制。考虑到后续涉及代码标注、结构优化及功能扩充等工作，从代码标注阶段开始采用分支开发的方式进行版本维护。
+
+各分支的命名及用途约定如下。
+
+| 分支名称 | 主要用途 |
+| --- | --- |
+| `master` | 主分支，保存经过验证的阶段性开发成果 |
+| `docs/javadoc` | 完成样例工程的 Javadoc 代码标注 |
+| `refactor/*` | 对现有代码结构及设计进行优化 |
+| `feature/*` | 开发独立的扩展功能 |
+| `fix/*` | 修复程序运行过程中发现的问题 |
+| `test/*` | 编写及完善单元测试用例 |
+
+### 2. 提交信息规范
+
+后续开发参考 Conventional Commits（约定式提交）规范编写提交信息，采用以下格式。
+
+```text
+<类型>(<作用范围>): <简要描述>
+
+<详细说明>
+```
+
+其中，作用范围及详细说明根据实际修改内容选择性填写。
+
+| 提交类型 | 含义 |
+| --- | --- |
+| `docs` | 修改项目文档及代码注释 |
+| `feat` | 增加新功能 |
+| `fix` | 修复程序缺陷 |
+| `refactor` | 重构现有代码 |
+| `style` | 调整代码格式，不改变程序逻辑 |
+| `test` | 增加或修改测试用例 |
+| `revert` | 撤销已有提交产生的修改 |
+
+每次提交围绕一个相对独立的修改内容展开，提交标题概括本次修改，必要时在正文中补充修改原因及实现思路。
+
+### 3. 分支开发与合并流程
+
+后续各项开发工作按照以下流程进行。
+
+1. 同步本地与远程主分支，确保开发版本一致。
+2. 根据开发任务创建相应的独立分支。
+3. 在分支中分阶段完成开发工作，检查文件差异并及时提交。
+4. 将本地分支推送至远程仓库，保存开发过程记录。
+5. 对修改内容进行检查及必要的编译、运行与测试。
+6. 确认修改符合预期后，将开发分支合并至主分支，并同步远程仓库。
+
+合并独立开发分支时，采用 `git merge --no-ff` 保留分支合并记录，便于后续查看各项开发任务对应的提交历史。
+
+### 4. 版本标签管理
+
+使用 Git Tag 标记项目的重要阶段性版本，便于后续进行版本定位、差异比较及历史版本回溯。
+
+### 5. 参考资料
+
+- [Conventional Commits — 约定式提交 1.0.0](https://www.conventionalcommits.org/zh-hans/v1.0.0/)
+
 ## 原版运行验证
 
 使用 JDK 23.0.2 运行样例工程，原版基线为 `9c68839`。
@@ -298,97 +373,7 @@ world-of-zuul-1-template/
 
 ### 4. 样例的 UML 类图
 
-```mermaid
----
-config:
-  theme: base
-  flowchart:
-    curve: linear
-  htmlLabels: false
-  fontFamily: "Segoe UI, Arial, sans-serif"
-  themeVariables:
-    fontSize: "16px"
-    background: "#FFFFFF"
-    primaryColor: "#FFFFFF"
-    primaryTextColor: "#000000"
-    primaryBorderColor: "#000000"
-    secondaryColor: "#FFFFFF"
-    tertiaryColor: "#FFFFFF"
-    lineColor: "#000000"
-    textColor: "#000000"
-    edgeLabelBackground: "#FFFFFF"
-  themeCSS: |
-    text, tspan {font-family: "Segoe UI", Arial, sans-serif;}
-    .label-group .text-inner-tspan {font-weight: 700; fill: #000000;}
-    .edgeTerminals .text-inner-tspan {font-weight: 600; fill: #000000;}
-    .edgeTerminals {font-size: 15px !important;}
-    .edge-pattern-dashed {stroke-dasharray: 6 4 !important;}
-    .relation {stroke-width: 1.4px !important;}
----
-classDiagram
-    direction TB
-
-    class Main {
-        + main(args : String[]) void$
-    }
-
-    class Game {
-        - parser : Parser
-        - currentRoom : Room
-        + Game()
-        + play() void
-        - createRooms() void
-        - printWelcome() void
-        - processCommand(command : Command) boolean
-        - printHelp() void
-        - goRoom(command : Command) void
-        - quit(command : Command) boolean
-    }
-
-    class Room {
-        - description : String
-        - exits : HashMap~String, Room~
-        + Room(description : String)
-        + setExit(direction : String, neighbor : Room) void
-        + getShortDescription() String
-        + getLongDescription() String
-        + getExit(direction : String) Room
-        - getExitString() String
-    }
-
-    class Parser {
-        - commands : CommandWords
-        - reader : Scanner
-        + Parser()
-        + getCommand() Command
-        + showCommands() void
-    }
-
-    class Command {
-        - commandWord : String
-        - secondWord : String
-        + Command(firstWord : String, secondWord : String)
-        + getCommandWord() String
-        + getSecondWord() String
-        + isUnknown() boolean
-        + hasSecondWord() boolean
-    }
-
-    class CommandWords {
-        - validCommands : String[]$
-        + CommandWords()
-        + isCommand(aString : String) boolean
-        + showAll() void
-    }
-
-    Main ..> Game
-    Game --> "1" Room
-    Parser "1" <-- Game
-    Game ..> Command
-    Parser --> "1" CommandWords
-    Parser ..> Command
-    Room "0..*" <-- "0..*" Room
-```
+![样例工程的 UML 类图](img/uml/original-game.png)
 
 ## 样例工程的代码标注与规范检查
 
@@ -877,70 +862,6 @@ return result.toString();
 通过 Maven Wrapper 运行上述测试，15 个用例全部通过，失败、错误及跳过的用例数均为 0。测试结果如下图所示。
 
 ![JUnit 5 单元测试结果](img/test/unit-test-results.png)
-
-## 项目版本管理与开发流程
-
-### 1. 分支管理策略
-
-本项目使用 Git 进行版本管理，通过 GitHub 远程仓库保存开发成果及版本变更记录。
-
-在样例工程分析阶段，主要在 `master` 分支完成工程运行验证、代码结构分析及 UML 类图绘制。考虑到后续涉及代码标注、结构优化及功能扩充等工作，从代码标注阶段开始采用分支开发的方式进行版本维护。
-
-各分支的命名及用途约定如下。
-
-| 分支名称 | 主要用途 |
-| --- | --- |
-| `master` | 主分支，保存经过验证的阶段性开发成果 |
-| `docs/javadoc` | 完成样例工程的 Javadoc 代码标注 |
-| `refactor/*` | 对现有代码结构及设计进行优化 |
-| `feature/*` | 开发独立的扩展功能 |
-| `fix/*` | 修复程序运行过程中发现的问题 |
-| `test/*` | 编写及完善单元测试用例 |
-
-### 2. 提交信息规范
-
-后续开发参考 Conventional Commits（约定式提交）规范编写提交信息，采用以下格式。
-
-```text
-<类型>(<作用范围>): <简要描述>
-
-<详细说明>
-```
-
-其中，作用范围及详细说明根据实际修改内容选择性填写。
-
-| 提交类型 | 含义 |
-| --- | --- |
-| `docs` | 修改项目文档及代码注释 |
-| `feat` | 增加新功能 |
-| `fix` | 修复程序缺陷 |
-| `refactor` | 重构现有代码 |
-| `style` | 调整代码格式，不改变程序逻辑 |
-| `test` | 增加或修改测试用例 |
-| `revert` | 撤销已有提交产生的修改 |
-
-每次提交围绕一个相对独立的修改内容展开，提交标题概括本次修改，必要时在正文中补充修改原因及实现思路。
-
-### 3. 分支开发与合并流程
-
-后续各项开发工作按照以下流程进行。
-
-1. 同步本地与远程主分支，确保开发版本一致。
-2. 根据开发任务创建相应的独立分支。
-3. 在分支中分阶段完成开发工作，检查文件差异并及时提交。
-4. 将本地分支推送至远程仓库，保存开发过程记录。
-5. 对修改内容进行检查及必要的编译、运行与测试。
-6. 确认修改符合预期后，将开发分支合并至主分支，并同步远程仓库。
-
-合并独立开发分支时，采用 `git merge --no-ff` 保留分支合并记录，便于后续查看各项开发任务对应的提交历史。
-
-### 4. 版本标签管理
-
-使用 Git Tag 标记项目的重要阶段性版本，便于后续进行版本定位、差异比较及历史版本回溯。
-
-### 5. 参考资料
-
-- [Conventional Commits — 约定式提交 1.0.0](https://www.conventionalcommits.org/zh-hans/v1.0.0/)
 
 ## 游戏功能扩充与实现
 
