@@ -3123,3 +3123,447 @@ return Optional.of(new GameSnapshot(name, location, (int) limit,
 当 `world_version` 为 1 时，`legacy` 为 `true`，程序调用 `CampusStock.upgrade()`，按照新增物品的初始位置和数量，将相应的物品标识补充至房间列表中，保留原有的玩家位置、背包内容及负重上限。
 
 例如，玩家在旧版本中食用魔法饼干，携带钥匙进入讲堂并保存游戏。使用新版本读档后，玩家仍在讲堂，背包中保留钥匙，负重上限为 1000 克，讲堂中增加三支粉笔。此时拾取一支粉笔并重新存档，新的存档会记录当前游戏内容版本。再次读取时，讲堂中剩余两支粉笔，背包中保留一支，不会重复添加。
+
+## 单元测试
+
+### 1. 单元测试环境及配置
+
+#### 1.1 测试框架的选择
+
+随着游戏功能的不断扩充，工程中各个类之间的联系更加紧密。例如，玩家拾取物品时，需要同时考虑房间内的物品分布、玩家背包中的物品及负重上限。若仅通过手动运行游戏进行验证，难以全面检查各种边界条件及异常情况。
+
+因此，本项目采用 JUnit 5 作为单元测试框架，结合 Maven 实现测试用例的统一管理及自动化执行。
+
+在编写测试用例时，使用 JUnit 5 提供的注解及断言方法，设置测试所需的初始环境，并比较程序的实际执行结果与预期结果。项目中常用的注解及断言方法如下表所示。
+
+| 注解或断言方法 | 作用 |
+| --- | --- |
+| `@Test` | 标识需要执行的测试方法。 |
+| `@BeforeEach` | 在每个测试用例执行前完成初始化工作。 |
+| `@AfterEach` | 在每个测试用例执行后完成资源释放等工作。 |
+| `@TempDir` | 创建独立的临时目录，用于数据库及存档相关测试。 |
+| `assertEquals()` | 判断实际值与预期值是否相等。 |
+| `assertTrue()`、`assertFalse()` | 判断指定条件是否成立。 |
+| `assertNull()`、`assertNotNull()` | 判断对象是否为空。 |
+| `assertSame()` | 判断两个引用是否指向同一个对象。 |
+| `assertThrows()` | 判断程序是否抛出预期类型的异常。 |
+
+对于涉及数据库读写的测试，考虑到多个测试用例共用同一个数据库可能造成数据相互影响，因此在 `DatabaseTestSupport` 测试辅助类中，使用 `@BeforeEach` 和 `@TempDir` 为每个测试用例提供独立的数据库环境。
+
+```java
+@BeforeEach
+final void prepareDatabase(@TempDir final Path directory) {
+    Path file = directory.resolve("校园 #1").resolve("zuul.db");
+    database = new GameDatabase(file);
+}
+```
+
+每次执行测试用例前，JUnit 会创建一个独立的临时目录，并将其路径传入 `prepareDatabase()` 方法。测试结束后，由 JUnit 负责清理临时目录，避免测试过程中产生的数据影响其他测试用例及玩家实际使用的游戏存档。
+
+同时，在数据库文件路径中加入中文、空格及特殊字符，可以进一步验证程序对不同文件路径的处理能力。
+
+#### 1.2 Maven 测试配置
+
+在前文项目构建与依赖管理的基础上，通过修改 `pom.xml` 文件，引入 JUnit 5 相关依赖及 Maven 测试执行插件，完成单元测试环境的配置。
+
+##### （1）引入 JUnit 5 依赖
+
+在 `pom.xml` 文件的 `<dependencies>` 节点中添加以下配置。
+
+```xml
+<dependency>
+    <groupId>org.junit.jupiter</groupId>
+    <artifactId>junit-jupiter</artifactId>
+    <version>5.14.5</version>
+    <scope>test</scope>
+</dependency>
+```
+
+其中，`junit-jupiter` 提供编写及运行 JUnit 5 测试用例所需的相关组件。将依赖范围设置为 `test`，使其仅在测试代码的编译及执行过程中使用，避免将测试相关依赖打包至最终生成的游戏程序中。
+
+##### （2）配置测试代码目录
+
+由于本项目保留了样例工程原有的目录结构，因此在 `pom.xml` 文件的 `<build>` 节点中指定源代码及测试代码所在的目录。
+
+```xml
+<sourceDirectory>src</sourceDirectory>
+<testSourceDirectory>test</testSourceDirectory>
+```
+
+项目源代码存放在 `src` 目录下，单元测试代码存放在 `test` 目录下。两个目录采用相同的包结构，便于查找被测类及其对应的测试类，同时方便对具有包级访问权限的类及方法进行测试。
+
+##### （3）配置 Maven Surefire 插件
+
+在 `<plugins>` 节点中添加 Maven Surefire 插件。
+
+```xml
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-surefire-plugin</artifactId>
+    <version>3.5.4</version>
+</plugin>
+```
+
+Maven Surefire 插件用于在 Maven 构建生命周期的 `test` 阶段执行单元测试。
+
+本项目中的测试类统一采用以 `Test` 结尾的命名方式，如 `PlayerTest`、`RoomItemsTest` 和 `GameSnapshotTest` 等。执行测试时，Surefire 插件会自动识别符合命名规则的测试类，运行其中的测试用例，并生成相应的测试报告。
+
+#### 1.3 测试的执行方式
+
+完成上述配置后，可以通过项目中提供的 Maven Wrapper 执行单元测试。
+
+在 Windows 环境下，打开 PowerShell，进入项目根目录，执行以下命令。
+
+```powershell
+.\mvnw.cmd test
+```
+
+在 macOS 或 Linux 环境下，执行以下命令。
+
+```bash
+./mvnw test
+```
+
+Maven 会依次完成项目源代码编译、测试代码编译及单元测试的执行，并在控制台输出各个测试类的执行结果。
+
+在开发过程中，若只需要验证某一项功能，也可以通过 `-Dtest` 参数指定需要执行的测试类。例如，修改玩家背包管理功能后，可以单独执行 `PlayerTest` 中的测试用例。
+
+```powershell
+.\mvnw.cmd "-Dtest=PlayerTest" test
+```
+
+若需要进一步定位某个具体功能的问题，还可以指定单个测试方法。例如，验证玩家拾取物品超出负重上限时，背包及房间中的物品是否保持不变。
+
+```powershell
+.\mvnw.cmd "-Dtest=PlayerTest#testOverweightKeepsBothLists" test
+```
+
+测试完成后，Maven Surefire 插件会在 `target/surefire-reports` 目录下生成 TXT 和 XML 格式的测试报告，记录各个测试类的用例数量、执行时间、失败数量、错误数量及跳过数量等信息，便于后续查看测试结果及分析测试失败的原因。
+
+### 2. 单元测试概览
+
+在完成样例工程重构时，已经针对命令解析、命令分派及房间移动等功能编写了 4 个测试类，共 15 个单元测试用例。在此基础上，随着游戏功能的逐步扩充，对原有测试类进行完善，并针对新增功能编写相应的测试类。
+
+目前，项目在 `test/cn/edu/whut/sept/zuul` 目录下共包含 17 个测试类、1 个测试辅助类，共计 152 个单元测试用例。
+
+根据各个测试类的主要测试对象及功能，将其划分为命令解析与处理、房间物品管理与校园探索、玩家管理与随机传送、游戏流程与胜利条件、游戏存档及用户设置、用户账号及自动存档六个部分。
+
+各个测试类的主要测试内容及用例数量如下表所示。
+
+| 测试类 | 测试对象 | 主要测试内容 | 用例数量 |
+| --- | --- | --- | ---: |
+| `CommandWordsTest` | `CommandWords` | 命令注册与查询、未知命令处理及命令列表展示顺序 | 3 |
+| `ParserTest` | `Parser`、`Command` | 命令词及参数解析、空白输入、多余参数及中文输入处理 | 7 |
+| `CommandHandlerTest` | 各命令处理器 | 移动、回退、物品管理、帮助、任务提交及退出等命令的执行结果与参数校验 | 28 |
+| `RoomItemsTest` | `Room`、`Item` | 物品属性、房间物品管理、同名物品处理及物品重量统计 | 7 |
+| `LookHandlerTest` | `LookHandler` | 房间信息展示、物品列表显示、空房间及错误参数处理 | 3 |
+| `ExplorationTest` | 校园探索相关功能 | 批量拾取与丢弃、校园地图、储物柜、魔法饼干线索及物品状态恢复 | 8 |
+| `PlayerTest` | `Player` | 玩家初始化、连续回退、背包管理、负重限制及魔法饼干的食用效果 | 18 |
+| `TeleportRoomTest` | `TeleportRoom` | 随机传送目的地的选择、候选房间配置及无效参数处理 | 5 |
+| `GameTest` | `Game` | 房间移动、随机传送、魔法饼干生成、输入结束、读档及游戏结束流程 | 15 |
+| `WinConditionTest` | `WinCondition` | 任务提交地点、任务物品、背包状态及胜利条件判定 | 6 |
+| `GameDatabaseTest` | `GameDatabase` | 数据库初始化、重复连接、外键约束及数据库版本兼容性 | 5 |
+| `GameSnapshotTest` | `GameSnapshot` | 游戏快照的创建与恢复、数据独立性及无效快照校验 | 6 |
+| `SnapshotStoreTest` | `SnapshotStore` | 存档保存与读取、多存档隔离、事务回滚及数据完整性校验 | 6 |
+| `SettingsStoreTest` | `SettingsStore` | 用户设置的保存、读取、独立更新及无效设置处理 | 3 |
+| `PersistenceCommandTest` | 存档及用户设置相关命令 | 存读档、中文存档名、用户设置持久化及数据库操作失败时的状态保护 | 13 |
+| `AccountTest` | 用户账号相关功能 | 账号注册、登录、重名校验、账号切换及不同用户之间的数据隔离 | 9 |
+| `AutoSaveTest` | 自动存档相关功能 | 自动保存、继续游戏、存档时间、账号切换及自动存档失败处理 | 10 |
+| **合计** | | | **152** |
+
+除了上述测试类外，项目中还编写了 `DatabaseTestSupport` 测试辅助类，用于提取数据库相关测试中的公共操作，包括临时数据库的创建、游戏快照的比较及测试数据的准备等，减少不同测试类之间的重复代码。该类本身不包含独立的测试用例，因此未计入上述测试类数量。
+
+在测试用例的设计过程中，主要从以下几个方面进行考虑。
+
+- **正常情况测试**　验证各项功能在正确输入及满足执行条件时能否得到预期结果。例如，玩家成功拾取物品后，房间内的相应物品减少，背包中的物品及负重随之增加。
+- **边界值测试**　针对具有数值限制或临界条件的功能，选取边界值及其附近的数据进行测试。例如，玩家背包的初始负重上限为 700 克，分别验证拾取物品后总重量恰好达到 700 克及超过上限 1 克时的执行结果。
+- **异常情况测试**　验证程序对非法输入及异常操作的处理能力。例如，输入不存在的移动方向、拾取不存在的物品、读取无效存档及使用重复的账号名称进行注册等。
+- **状态一致性测试**　验证不同操作执行前后游戏状态的正确性。例如，玩家通过随机传送房间后执行 `back` 命令，应返回进入传送房间前所在的房间，同时保持背包中的物品及负重上限不变。
+
+### 3. 单元测试用例设计
+
+由于项目中的测试用例较多，下面按照被测功能进行分类，选取具有代表性的测试用例，介绍其设计依据及具体实现过程。
+
+#### 3.1 命令解析与处理
+
+**测试目的**
+
+验证游戏中的命令能否被正确识别、解析并分派至对应的命令处理器，同时检查玩家输入未知命令、缺少参数或携带多余参数时，程序能否正确处理。
+
+该部分主要涉及 `CommandWordsTest`、`ParserTest` 和 `CommandHandlerTest` 三个测试类，共 38 个测试用例。
+
+| 测试方法 | 选择原因 | 用例说明 |
+| --- | --- | --- |
+| `testRegisteredCommandHandlers()` | 验证命令注册功能 | 检查所有已注册的命令能否找到对应的命令处理器，并验证处理器类型是否正确。 |
+| `testUnknownCommand()` | 异常输入测试 | 输入未注册的命令及空值，检查命令注册表的查询结果。 |
+| `testExtraWordsOnOneLine()` | 参数解析测试 | 检查解析器能否识别多余参数，并保证当前命令不会影响下一行命令的解析。 |
+| `testChineseArgumentsInBothEncodings()` | 字符编码测试 | 分别使用 GBK 和 UTF-8 编码构造输入流，检查中文玩家姓名及存档名称能否正确解析。 |
+| `testGoWithExtraWords()` | 异常参数测试 | 输入 `go east now`，检查程序是否拒绝执行移动操作，并保持玩家位置及移动历史不变。 |
+| `testEatWithExtraWords()` | 状态一致性测试 | 输入 `eat cookie later`，检查魔法饼干是否仍在背包中，玩家负重及负重上限是否保持不变。 |
+| `testBackWithArgumentKeepsHistory()` | 异常操作后的状态检查 | 输入带有多余参数的 `back` 命令，检查移动历史是否被错误消耗。 |
+
+以 `CommandHandlerTest` 中的 `testBackWithArgumentKeepsHistory()` 方法为例，其实现代码如下。
+
+```java
+@Test
+void testBackWithArgumentKeepsHistory() {
+    Room lab = new Room("in a lab");
+    room.setExit("east", lab);
+    Assertions.assertSame(lab, testPlayer.tryMove("east"));
+
+    assertReply("back", "east", "Type 'back' without an argument.");
+    Assertions.assertSame(lab, testPlayer.getCurrentRoom());
+    assertReply("back", null, room.getLongDescription());
+    Assertions.assertSame(room, testPlayer.getCurrentRoom());
+}
+```
+
+首先创建实验室房间，并将其设置为当前房间的东侧出口，使玩家向东移动至实验室。
+
+随后模拟玩家输入错误命令 `back east`，检查程序能否给出正确的使用提示，并通过 `assertSame()` 判断玩家是否仍然位于实验室。
+
+最后再次执行正确的 `back` 命令，检查玩家能否返回原来的房间。通过连续执行错误命令和正确命令，可以进一步判断错误操作是否破坏了玩家已有的移动历史。
+
+#### 3.2 房间物品管理与校园探索
+
+**测试目的**
+
+验证房间对物品的存储、查询及重量统计功能，检查 `look` 命令能否正确展示房间信息。同时，对批量物品管理、校园地图及储物柜等扩展功能进行测试。
+
+该部分主要涉及 `RoomItemsTest`、`LookHandlerTest` 和 `ExplorationTest` 三个测试类，共 18 个测试用例。
+
+| 测试方法 | 选择原因 | 用例说明 |
+| --- | --- | --- |
+| `testIndependentRooms()` | 数据独立性测试 | 向一个房间添加物品，检查其他房间的物品列表是否受到影响。 |
+| `testItemsWithSameName()` | 同名物品测试 | 向房间中添加名称相同但描述及重量不同的物品，检查两件物品能否同时保存。 |
+| `testLookWithItems()` | 正常功能测试 | 检查 `look` 命令能否正确输出房间描述、出口、物品名称、重量及详细描述。 |
+| `testLookInEmptyRoom()` | 空值情况测试 | 在没有物品的房间中执行 `look` 命令，检查程序能否给出相应提示。 |
+| `testSplitStack()` | 批量操作测试 | 分批拾取及丢弃同名物品，检查房间与背包中的物品数量及重量统计。 |
+| `testAtomicTransfer()` | 批量操作的边界测试 | 当背包仅能容纳部分物品时，检查程序是否拒绝整次批量拾取操作。 |
+| `testMap()` | 地图功能测试 | 检查拾取地图、移动、回退及丢弃地图后，地图命令的执行结果。 |
+| `testLocked()` | 操作条件测试 | 分别在错误地点、未携带钥匙及参数错误的情况下尝试打开储物柜。 |
+| `testLiveClue()` | 游戏状态关联测试 | 检查魔法饼干的位置发生变化或被食用后，储物柜中的线索是否同步更新。 |
+
+以储物柜中的魔法饼干线索测试为例，游戏中的魔法饼干可以被玩家拾取、丢弃及食用，因此储物柜中提供的线索也应随着魔法饼干的实际状态发生变化。
+
+在 `testLiveClue()` 方法中，通过模拟玩家连续执行游戏命令，分别验证以下四种情况。
+
+| 操作阶段 | 魔法饼干的实际状态 | 预期线索 |
+| --- | --- | --- |
+| 首次打开储物柜 | 位于计算机实验室 | `The cookie is in a computing lab` |
+| 拾取魔法饼干后 | 位于玩家背包中 | `The cookie is in your backpack` |
+| 在校园酒吧中丢弃魔法饼干后 | 位于校园酒吧 | `The cookie is in the campus pub` |
+| 食用魔法饼干后 | 魔法饼干已被消耗 | `The cookie has been eaten` |
+
+通过上述测试，可以检查储物柜提供的线索是否与当前游戏中的物品状态保持一致，避免玩家根据已经失效的线索寻找魔法饼干。
+
+#### 3.3 玩家管理与随机传送
+
+**测试目的**
+
+验证 `Player` 类对玩家位置、移动历史、背包物品及负重的管理功能，同时检查魔法饼干的食用效果及随机传送房间的传送机制。
+
+该部分主要涉及 `PlayerTest` 和 `TeleportRoomTest` 两个测试类，共 23 个测试用例。
+
+| 测试方法 | 选择原因 | 用例说明 |
+| --- | --- | --- |
+| `testInitialState()` | 初始状态测试 | 检查玩家创建后的初始位置、背包状态及负重上限。 |
+| `testBackThroughRepeatedRoom()` | 连续回退测试 | 使玩家多次经过同一个房间，检查能否按照实际移动顺序逐次回退。 |
+| `testFailedMoveKeepsHistory()` | 异常移动测试 | 检查移动失败时是否错误地增加移动历史记录。 |
+| `testExactLimitAndWeightlessItem()` | 边界值测试 | 检查背包重量恰好达到负重上限时，能否继续拾取重量为 0 的物品。 |
+| `testOverweightKeepsBothLists()` | 边界值测试 | 检查拾取物品后总重量超过上限 1 克时，房间及背包中的物品是否保持不变。 |
+| `testEatingIncreasesCapacity()` | 魔法饼干功能测试 | 检查食用魔法饼干后负重上限是否增加，以及原本无法拾取的物品能否正常拾取。 |
+| `testTeleportSkipsPortalInHistory()` | 传送与回退关联测试 | 检查玩家传送后执行 `back` 命令能否返回进入传送房间前所在的房间。 |
+| `testOneDrawPerEntry()` | 随机传送机制测试 | 检查查询出口时是否触发传送，以及每次进入传送房间时是否只选择一次目的地。 |
+| `testDistinctDestinationsAreCopied()` | 候选房间配置测试 | 检查重复的候选房间及外部集合的修改是否影响传送目的地的选择。 |
+
+##### （1）玩家背包负重测试
+
+玩家背包的初始负重上限为 700 克。在设计测试用例时，分别选取恰好达到负重上限及超过负重上限 1 克的情况进行边界值测试。
+
+以 `testOverweightKeepsBothLists()` 方法为例。
+
+```java
+@Test
+void testOverweightKeepsBothLists() {
+    final Item bag = new Item("bag", "A bag.", 650);
+    final Item box = new Item("box", "A small box.", 51);
+    final Item key = new Item("key", "A key.", 10);
+    room.addItem(bag);
+    room.addItem(box);
+    room.addItem(key);
+    player.takeItem("bag");
+
+    Assertions.assertEquals(Player.TakeResult.TOO_HEAVY,
+            player.takeItem("box"));
+    Assertions.assertEquals(List.of(bag), player.getItems());
+    Assertions.assertEquals(List.of(box, key), room.getItems());
+    Assertions.assertEquals(bag.getWeightInGrams(),
+            player.getCarriedWeightInGrams());
+    Assertions.assertEquals(
+            box.getWeightInGrams() + key.getWeightInGrams(),
+            room.getTotalItemWeightInGrams());
+}
+```
+
+首先在房间中放置重量分别为 650 克、51 克和 10 克的三个物品。玩家拾取第一个物品后，背包的剩余容量为 50 克。
+
+此时尝试拾取重量为 51 克的物品，总重量将达到 701 克，超过玩家的负重上限 1 克，因此预期返回 `TOO_HEAVY`。
+
+随后通过断言检查背包及房间中的物品列表、物品顺序及重量统计，验证拾取失败后各项数据均保持不变。
+
+##### （2）随机传送测试
+
+由于随机传送房间的目的地具有不确定性，若直接使用随机生成的结果进行测试，则同一测试用例在多次执行时可能产生不同的结果，也难以保证每个候选房间均得到测试。
+
+因此，在 `TeleportRoomTest` 类中通过重写 `Random` 类的 `nextInt()` 方法，控制每次返回的随机数。
+
+```java
+@Override
+public int nextInt(final int bound) {
+    int index = bounds.size() % bound;
+    bounds.add(bound);
+    return index;
+}
+```
+
+其中，`bounds` 用于记录每次调用随机数生成器时传入的候选房间数量。通过对调用次数和候选房间数量进行取模运算，可以依次返回不同的候选房间索引。
+
+例如，当存在两个候选房间时，依次返回索引 0 和 1，从而可以准确判断玩家每次进入传送房间后应当到达的位置，并检查随机数生成器的调用次数是否符合预期。
+
+#### 3.4 游戏流程与胜利条件
+
+**测试目的**
+
+验证游戏初始化、房间移动、任务物品收集及任务提交等功能，检查玩家在不同游戏状态下能否正确触发胜利条件，同时验证游戏的正常退出及输入结束处理。
+
+该部分主要涉及 `GameTest` 和 `WinConditionTest` 两个测试类，共 21 个测试用例。
+
+| 测试方法 | 选择原因 | 用例说明 |
+| --- | --- | --- |
+| `testCookiePlacement()` | 随机物品生成测试 | 依次指定魔法饼干的候选房间，检查每局游戏是否只生成一块魔法饼干。 |
+| `testCookieDoesNotRespawn()` | 物品状态测试 | 检查玩家食用魔法饼干后，重新进入房间时是否重复生成魔法饼干。 |
+| `testOfficeIdentity()` | 任务地点判定测试 | 创建与办公室描述相同的其他房间，检查程序是否能够正确区分任务提交地点。 |
+| `testItemIdentity()` | 任务物品判定测试 | 使用与任务物品名称相同的普通物品，检查其是否能够替代真正的任务物品。 |
+| `testDropAndRetake()` | 胜利条件变化测试 | 检查任务物品丢弃及重新拾取后，胜利条件的判断结果是否正确。 |
+| `testSubmitWithoutEatingCookie()` | 游戏规则测试 | 玩家未食用魔法饼干时尝试收集全部任务物品并提交任务，检查负重限制及任务失败提示。 |
+| `testRetrySubmissionAfterTeleport()` | 多次任务提交测试 | 检查玩家传送至其他房间、丢弃任务物品及重新拾取后多次提交任务的执行结果。 |
+| `testWinAfterLoadingTeleport()` | 读档后的游戏流程测试 | 检查玩家传送后保存进度，重新启动游戏并读档后能否正确回退及完成任务。 |
+| `testQuitWhenReady()` | 游戏结束条件测试 | 玩家满足胜利条件时主动退出，检查程序是否错误地判定为游戏胜利。 |
+
+游戏的胜利条件由任务提交地点及玩家背包中的任务物品共同决定。为了验证两者之间的关系，在 `WinConditionTest` 中分别对不同条件组合进行测试。
+
+| 玩家位置 | 是否携带教材 | 是否携带实验报告 | 预期判定结果 |
+| --- | :---: | :---: | --- |
+| 非计算机管理办公室 | 是 | 是 | `WRONG_ROOM` |
+| 计算机管理办公室 | 否 | 否 | `MISSING_BOTH` |
+| 计算机管理办公室 | 是 | 否 | `MISSING_REPORT` |
+| 计算机管理办公室 | 否 | 是 | `MISSING_BOOK` |
+| 计算机管理办公室 | 是 | 是 | `READY` |
+
+此外，在 `GameTest` 中通过模拟玩家输入命令，对满足胜利条件后执行 `submit` 和 `quit` 两种不同操作进行测试。
+
+当玩家满足所有任务条件并执行 `submit` 命令时，游戏应输出胜利信息并结束运行。若玩家选择执行 `quit` 命令，则应按照正常退出流程结束游戏，避免在尚未提交任务的情况下提前判定玩家获胜。
+
+#### 3.5 游戏存档及用户设置
+
+**测试目的**
+
+验证 SQLite 数据库的初始化、游戏快照的创建与恢复、游戏存档的保存与读取以及用户设置的持久化功能，同时检查数据库操作发生异常时对已有数据的保护能力。
+
+该部分主要涉及 `GameDatabaseTest`、`GameSnapshotTest`、`SnapshotStoreTest`、`SettingsStoreTest` 和 `PersistenceCommandTest` 五个测试类，共 33 个测试用例。
+
+| 测试方法 | 选择原因 | 用例说明 |
+| --- | --- | --- |
+| `testCreateAndReopen()` | 数据库初始化测试 | 检查首次访问数据库时能否正确创建数据表，以及重新连接后能否读取已有数据。 |
+| `testForeignKeyOnNewConnection()` | 数据完整性测试 | 尝试向数据库插入不存在对应存档的房间记录，检查外键约束是否生效。 |
+| `testUnsupportedSchemaVersion()` | 版本兼容性测试 | 将数据库结构版本修改为不支持的版本，检查程序是否拒绝打开该数据库。 |
+| `testRestoreOnAnotherCampus()` | 游戏快照恢复测试 | 在新创建的校园环境中恢复已有游戏快照，检查房间及物品对象是否正确对应。 |
+| `testImpossibleRoutes()` | 异常快照测试 | 构造不符合校园地图连接关系的移动历史，检查程序是否拒绝恢复。 |
+| `testRoundTrip()` | 存档读写测试 | 保存游戏快照并重新读取，比较保存前后的玩家状态、移动历史及物品分布。 |
+| `testReplaceOnlyOneSlot()` | 多存档隔离测试 | 覆盖指定存档，检查其他存档及用户设置是否受到影响。 |
+| `testRollbackAndRetry()` | 数据库事务测试 | 模拟存档写入过程中发生异常，检查事务能否正确回滚，并验证后续能否重新保存。 |
+| `testIndependentUpdates()` | 用户设置独立性测试 | 分别修改玩家姓名及自动查看物品设置，检查两项设置是否相互影响。 |
+| `testInvalidStoredValues()` | 异常数据测试 | 向数据库写入无效设置，检查程序能否采用默认值并保留其他有效设置。 |
+| `testChineseSlotsAfterRestart()` | 中文存档测试 | 使用不同的中文存档名称保存游戏，重新启动游戏后分别读取并核对游戏状态。 |
+| `testSettingsSurviveNewGameAndOldSave()` | 存档与设置关联测试 | 检查读取旧存档后，当前玩家姓名、新游戏默认姓名及自动查看物品设置是否符合预期。 |
+
+以 `SnapshotStoreTest` 中的 `testRollbackAndRetry()` 方法为例，游戏存档的保存涉及多张数据表。若保存过程中某一条 SQL 语句执行失败，可能出现部分数据已经更新，而其他数据仍然保留原有内容的情况。
+
+为了验证事务回滚机制，在测试数据库中创建临时触发器，使程序在写入移动历史记录的过程中发生异常。核心测试代码如下。
+
+```java
+executeSql("CREATE TRIGGER stop_history BEFORE INSERT "
+        + "ON room_history WHEN NEW.position = 5 "
+        + "BEGIN SELECT RAISE(ABORT, 'interrupted'); END");
+Assertions.assertThrows(SQLException.class, () -> store.save(next));
+assertSnapshotEquals(previous, store.load().orElseThrow());
+
+executeSql("DROP TRIGGER stop_history");
+store.save(next);
+assertSnapshotEquals(next, store.load().orElseThrow());
+```
+
+其中，`previous` 表示原有存档中的游戏快照，`next` 表示玩家继续游戏后创建的新快照。
+
+在触发器生效的情况下，使用 `assertThrows()` 检查保存过程中是否抛出 `SQLException` 异常。随后重新读取存档，并通过 `assertSnapshotEquals()` 方法检查其内容是否与原有快照一致，从而验证事务回滚是否生效。
+
+最后删除触发器，再次执行保存操作，并比较重新读取的快照与新快照是否一致，验证数据库操作失败后仍然能够正常保存游戏进度。
+
+#### 3.6 用户账号及自动存档
+
+**测试目的**
+
+验证用户账号的注册、登录及退出功能，检查不同账号之间的游戏存档及用户设置是否相互独立。同时，对自动存档的触发条件、继续游戏及自动存档失败时的处理进行测试。
+
+该部分主要涉及 `AccountTest` 和 `AutoSaveTest` 两个测试类，共 19 个测试用例。
+
+| 测试方法 | 选择原因 | 用例说明 |
+| --- | --- | --- |
+| `testDuplicateRegistration()` | 重复注册测试 | 使用相同的账号名称及不同的密码重复注册，检查原有账号是否受到影响。 |
+| `testFailedLogin()` | 登录失败测试 | 登录不存在的账号，检查当前玩家位置及移动历史是否保持不变。 |
+| `testGuestAndAccount()` | 游客与账号隔离测试 | 游客及已注册用户分别使用相同的存档名称保存游戏，检查各自的存档及设置能否独立读取。 |
+| `testTwoProfiles()` | 多账号隔离测试 | 使用两个不同的账号保存游戏，检查玩家位置、背包物品及用户设置是否相互独立。 |
+| `testIdleSession()` | 自动存档触发条件测试 | 在游戏进度未发生变化的情况下退出，检查是否产生不必要的自动存档。 |
+| `testQuitAndContinue()` | 自动存档与续玩测试 | 执行 `quit` 命令退出游戏，重新启动后通过 `continue` 命令恢复游戏进度。 |
+| `testEndOfInput()` | 输入结束测试 | 模拟输入流结束，检查程序能否自动保存最后一次操作产生的游戏进度。 |
+| `testManualSlots()` | 存档隔离测试 | 检查默认存档、自定义名称为 `auto` 的存档及自动存档能否相互独立。 |
+| `testSwitchAndResume()` | 账号切换测试 | 在游客及已注册账号之间切换，检查能否分别恢复各自的自动存档。 |
+| `testWriteFailure()` | 自动存档异常测试 | 模拟数据库写入失败，检查程序是否保留当前游戏状态及原有自动存档。 |
+| `testVictoryKeepsCheckpoint()` | 游戏结束后的存档测试 | 检查玩家取得游戏胜利后，是否保留原有自动存档。 |
+
+以自动存档及继续游戏功能为例，`AutoSaveTest` 中的 `testQuitAndContinue()` 方法实现如下。
+
+```java
+@Test
+void testQuitAndContinue() {
+    String saved = session("take key", "go west", "open locker",
+            "drop key", "take dice 2", "quit");
+    Assertions.assertTrue(saved.contains("Progress auto-saved."));
+    String next = session("continue", "open locker", "items", "back");
+    Assertions.assertTrue(next.contains("compass reads"));
+    Assertions.assertTrue(next.contains("Backpack total: 16 g"));
+    Assertions.assertTrue(next.lastIndexOf("main entrance")
+            > next.indexOf("compass reads"));
+}
+```
+
+其中，`session()` 方法由测试辅助类 `DatabaseTestSupport` 提供，用于模拟一次游戏的启动及玩家输入，并返回游戏运行过程中产生的输出信息。
+
+第一次调用 `session()` 方法时，模拟玩家拾取钥匙、进入校园酒吧、打开储物柜、丢弃钥匙、拾取两枚骰子并退出游戏的过程，随后检查程序是否成功执行自动存档。
+
+第二次调用 `session()` 方法时，重新创建游戏实例，并通过 `continue` 命令恢复上一次的游戏进度。此时主要检查以下三个方面。
+
+- **房间状态**　玩家未携带钥匙时仍然可以查看储物柜中的线索，说明储物柜的开启状态得到了恢复。
+- **背包状态**　执行 `items` 命令后，背包总重量为 16 克，与退出游戏前两枚骰子的总重量一致。
+- **移动历史**　执行 `back` 命令后，玩家能够从校园酒吧返回学校正门，说明原有移动历史得到了恢复。
+
+通过模拟前后两次游戏运行过程，可以验证自动存档及继续游戏功能对玩家位置、背包物品、房间状态及移动历史的恢复情况。
+
+### 4. 单元测试结果
+
+在 JDK 17 环境下，通过 Maven 执行全部单元测试，17 个测试类中的 152 个测试用例全部通过，失败、错误及跳过的用例数均为 0，测试通过率为 100%。
+
+测试结果如下图所示。
+
+![Maven 单元测试结果，152 个用例全部通过](img/test/unit-test-results-1.3.0.png)
