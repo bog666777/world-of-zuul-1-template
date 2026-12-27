@@ -941,3 +941,2185 @@ return result.toString();
 ### 5. 参考资料
 
 - [Conventional Commits — 约定式提交 1.0.0](https://www.conventionalcommits.org/zh-hans/v1.0.0/)
+
+## 游戏功能扩充与实现
+
+### 1. 扩充需求及总体设计
+
+#### 1.1 扩充需求
+
+原版 World of Zuul 是一款基于命令行的文字冒险游戏，玩家可以通过 `go` 命令在校园的五个房间之间移动，使用 `help` 命令查看帮助信息，并通过 `quit` 命令退出游戏。原版游戏的功能较为简单，缺少物品交互、玩家状态管理以及明确的游戏目标。
+
+在完成样例工程的代码分析及重构后，根据 `README.md` 中提出的功能扩充要求，选取第 1～5 项及第 8 项进行实现，具体内容如下表所示。
+
+| 序号 | 功能扩充要求 | 具体实现内容 |
+| :---: | --- | --- |
+| 1 | 实现 `look` 命令 | 为房间增加物品管理功能，支持存放任意数量的物品，并查看物品的名称、描述及重量等信息。 |
+| 2 | 实现 `back` 命令 | 记录玩家上一次所在的房间，允许玩家返回上一房间。 |
+| 3 | 实现高级 `back` 命令 | 保存玩家的移动历史，支持连续回退，直至返回游戏起点。 |
+| 4 | 增加具有传输功能的房间 | 玩家进入传送房间后，随机传送至校园中的其他房间。 |
+| 5 | 新建独立的 `Player` 类 | 实现玩家属性管理、背包管理、物品拾取及丢弃、负重限制、物品清单查看和魔法饼干等功能。 |
+| 8 | 增加数据库功能 | 使用 SQLite 数据库实现游戏状态及用户设置的持久化存储。 |
+
+在上述功能的基础上，进一步增加以下扩展功能，以丰富游戏内容及完善游戏体验。
+
+- **校园探索**　增加校园地图、储物柜、钥匙及物品线索等交互内容，丰富各个房间的场景描述及物品配置。
+- **批量物品管理**　支持同名物品的分组显示、批量拾取及批量丢弃。
+- **游戏胜利条件**　设置明确的任务目标，增加 `submit` 命令，实现任务提交及胜利判定。
+- **本地账号管理**　支持账号注册、登录及退出，实现不同玩家之间的游戏存档及用户设置隔离。
+- **存档管理**　支持多存档、存档列表查询、自动存档及继续游戏等功能。
+
+#### 1.2 总体设计
+
+扩充后的游戏以校园探索为背景，玩家从学校正门出发，需要在校园中寻找教材（book）和实验报告（report），将两件物品带到计算机管理办公室，并通过 `submit` 命令提交任务，取得游戏胜利。
+
+为了使各项扩充功能之间产生联系，将玩家的初始负重上限设置为 700 克，教材和实验报告的重量分别为 650 克和 80 克，两件物品的总重量超过了玩家的初始负重上限。因此，玩家需要在校园中寻找随机放置的魔法饼干，食用后将负重上限提升至 1000 克，才能同时携带两件任务物品。
+
+玩家还可以通过拾取地图了解校园布局，利用钥匙打开酒吧中的储物柜获取魔法饼干的位置线索，或通过随机传送房间探索校园。游戏过程中，玩家可以随时保存游戏进度，并在下次启动游戏时继续游玩。
+
+在程序设计方面，沿用前文重构后的命令模式，根据各个类所承担的职责，将游戏功能划分为以下五个部分。
+
+| 功能模块 | 主要涉及的类 | 主要职责 |
+| --- | --- | --- |
+| 游戏控制模块 | `Main`、`Game` | 负责游戏初始化、主循环控制、命令分派及游戏状态管理。 |
+| 命令处理模块 | `Parser`、`Command`、`CommandWords`、`CommandHandler` 及其实现类 | 负责用户输入解析、命令注册、参数校验及具体命令的执行。 |
+| 校园环境模块 | `Campus`、`CampusStock`、`Room`、`TeleportRoom`、`Item`、`ItemList` | 负责校园地图构建、房间管理、物品配置、物品展示及随机传送。 |
+| 玩家及任务模块 | `Player`、`WinCondition` | 负责玩家属性、移动历史、背包物品、负重管理及游戏胜利条件判定。 |
+| 数据持久化模块 | `GameDatabase`、`GameSnapshot`、`SnapshotStore`、`UserSettings`、`SettingsStore`、`AccountStore` | 负责数据库初始化、游戏快照管理、存档读写、用户设置及本地账号管理。 |
+
+通过上述职责划分，使各个功能模块能够相对独立地进行开发和测试。新增游戏命令时，只需编写相应的命令处理类并在统一命令注册表中完成注册，从而减少对原有命令分派逻辑的修改，提高程序的可维护性和可扩展性。
+
+### 2. 扩充后的工程结构及 UML 类图
+
+#### 2.1 扩充后的工程结构
+
+原版工程仅包含 6 个 Java 类。随着游戏功能的不断扩充，新增了玩家管理、物品管理、命令处理、数据库存储及用户设置等相关类。
+
+扩充后的工程保留原有的 `cn.edu.whut.sept.zuul` 包结构，引入 Maven 进行项目构建及依赖管理，并将游戏源代码与单元测试代码分别存放在 `src` 和 `test` 目录下。目前，`src` 目录下共有 42 个 Java 文件，`test` 目录下共有 19 个 Java 文件。
+
+扩充后的主要工程目录结构如下。
+
+```text
+world-of-zuul-1-template/
+├── .github/
+│   └── workflows/
+│       ├── linter.yml              # 代码规范检查工作流
+│       └── maven.yml               # 自动构建及测试工作流
+├── .mvn/
+│   └── wrapper/                    # Maven Wrapper 配置
+├── src/
+│   └── cn/edu/whut/sept/zuul/
+│       ├── Main.java               # 程序入口
+│       ├── Game.java               # 游戏流程控制
+│       ├── Parser.java             # 用户输入解析
+│       ├── Command.java            # 命令及参数封装
+│       ├── CommandWords.java       # 命令注册及管理
+│       ├── CommandHandler.java     # 命令处理器接口
+│       ├── GoHandler.java          # 移动命令处理
+│       ├── LookHandler.java        # 查看房间命令处理
+│       ├── BackHandler.java        # 回退命令处理
+│       ├── TakeHandler.java        # 拾取物品命令处理
+│       ├── DropHandler.java        # 丢弃物品命令处理
+│       ├── ...                     # 其他命令处理类
+│       ├── SlotHandler.java        # 存读档命令抽象类
+│       ├── Campus.java             # 校园地图及游戏环境初始化
+│       ├── CampusStock.java        # 校园物品配置
+│       ├── Room.java               # 房间及出口管理
+│       ├── TeleportRoom.java       # 随机传送房间
+│       ├── Item.java               # 物品属性定义
+│       ├── ItemList.java           # 物品分组及信息展示
+│       ├── Player.java             # 玩家状态及背包管理
+│       ├── WinCondition.java       # 游戏胜利条件判定
+│       ├── GameDatabase.java       # 数据库连接及初始化
+│       ├── GameSnapshot.java       # 游戏快照管理
+│       ├── SnapshotStore.java      # 游戏存档的保存与读取
+│       ├── UserSettings.java       # 用户设置封装
+│       ├── SettingsStore.java      # 用户设置的保存与读取
+│       ├── AccountStore.java       # 本地账号管理
+│       └── package-info.java       # 包级说明
+├── test/
+│   ├── cn/edu/whut/sept/zuul/
+│   │   ├── GameTest.java           # 游戏流程测试
+│   │   ├── PlayerTest.java         # 玩家功能测试
+│   │   ├── CommandHandlerTest.java # 命令处理功能测试
+│   │   ├── ...                     # 其他单元测试类
+│   │   ├── DatabaseTestSupport.java # 数据库测试辅助类
+│   │   └── package-info.java       # 测试包说明
+│   └── SYSTEM_TEST.md              # 系统测试用例
+├── img/                            # 报告相关图片
+├── .gitignore                      # Git 忽略规则
+├── mvnw                            # Maven Wrapper 启动脚本
+├── mvnw.cmd                        # Windows 启动脚本
+├── pom.xml                         # Maven 项目配置
+├── README.md                       # 实训任务及游戏说明
+└── REPORT.md                       # 实训报告
+```
+
+其中，命令处理部分共包含 20 个具体的命令处理类，负责处理游戏中的 22 个命令。`register`、`login` 和 `logout` 三个账号管理命令共用 `AccountHandler` 类，`save` 和 `load` 命令则通过继承 `SlotHandler` 抽象类复用存档名称的校验逻辑。
+
+#### 2.2 扩充后的 UML 类图
+
+考虑到功能扩充后的工程涉及较多的类，为便于展示各个类之间的关系，将 UML 类图划分为游戏核心对象、命令处理及数据持久化三个部分。各类图主要展示相关类的核心属性和方法，省略部分构造方法、辅助方法及简单的属性访问方法。
+
+##### （1）游戏核心对象类图
+
+![图1 游戏中的主要对象及其关系](img/uml/game-core.png)
+
+**类间关系说明**
+
+- `Game` 与 `Campus`、`Player` 之间为关联关系。`Game` 在初始化游戏时创建校园及玩家对象，负责协调游戏过程中各个对象之间的交互。
+- `Campus` 统一管理校园中的房间及物品，负责设置房间之间的出口关系、初始化物品分布及创建游戏胜利条件。
+- `Player` 与 `Room` 之间为关联关系。玩家通过 `currentRoom` 属性记录当前所在的房间，通过 `roomHistory` 保存移动历史。
+- `Room` 和 `Player` 均可持有多个 `Item` 对象，分别表示房间内的物品和玩家背包中的物品。
+- `TeleportRoom` 继承 `Room` 类，通过重写 `enter()` 方法实现随机传送功能。
+- `WinCondition` 保存任务提交地点及指定任务物品的引用，根据玩家当前位置及背包中的物品判断是否满足游戏胜利条件。
+
+##### （2）命令处理类图
+
+![图2 命令注册表及命令处理器](img/uml/command-handling.png)
+
+**类间关系说明**
+
+- `Game` 和 `Parser` 共用同一个 `CommandWords` 对象，保证命令解析与命令执行使用相同的命令注册信息。
+- `CommandWords` 使用 `Map<String, CommandHandler>` 保存命令词与命令处理器之间的映射关系。
+- `CommandHandler` 接口定义统一的 `execute()` 方法，各个具体命令处理类通过实现该接口完成相应的功能。
+- `Game` 通过 `processCommand()` 方法取得对应的命令处理器，并调用其 `execute()` 方法执行命令。
+
+以玩家输入 `go east` 为例，`Parser` 首先将输入解析为 `Command` 对象，随后 `Game` 根据命令词 `go` 从 `CommandWords` 中取得 `GoHandler` 对象，调用其 `execute()` 方法完成玩家移动及房间信息的显示。
+
+##### （3）数据持久化类图
+
+![图3 游戏存档、账号和用户设置的读写关系](img/uml/data-persistence.png)
+
+**类间关系说明**
+
+- `GameDatabase` 负责 SQLite 数据库连接、数据表初始化及数据库结构版本管理，为各个数据存储类提供数据库连接。
+- `SnapshotStore` 依赖 `GameSnapshot` 类，通过游戏快照完成玩家位置、移动历史、背包物品、房间物品分布及储物柜状态等数据的保存与恢复。
+- `SettingsStore` 依赖 `UserSettings` 类，负责保存和读取玩家默认姓名及自动查看房间物品的开关状态。
+- `AccountStore` 负责本地账号的注册及身份验证，并根据账号对应的唯一标识获取独立的数据库文件。
+
+通过将游戏存档、用户设置及账号管理分别交由不同的类处理，可以保证各部分数据相互独立。例如，玩家读取历史存档时，可以恢复存档中的玩家姓名，同时保留当前用户设置中的默认姓名及自动查看物品的开关状态。
+
+### 3. 实现 `look` 命令
+
+#### 3.1 需求分析
+
+根据 `README.md` 中的第一个功能扩充要求，扩展游戏中的房间，使一个房间能够存放任意数量的物品，每个物品具有相应的描述和重量，玩家进入房间后可以通过 `look` 命令查看当前房间的信息以及房间内的所有物品信息。
+
+结合游戏的实际需求，将该功能进一步细化为以下几点。
+
+- 每个物品具有名称、描述和重量等基本属性。
+- 每个房间可以独立存放多个物品，允许存在多个同名物品。
+- 玩家输入 `look` 命令后，显示当前房间的位置、出口方向、场景描述以及物品信息。
+- 对于名称、描述及重量相同的物品，合并显示其数量、单件重量及总重量。
+- 当房间内没有物品时，系统给出相应提示。
+- 部分物品具有特殊用途，玩家可以通过查看物品描述获得进一步探索校园的线索。
+
+#### 3.2 功能设计
+
+**（1）物品类设计**
+
+在原有工程中新建 `Item` 类，用于描述游戏中的物品。该类的主要属性如下表所示。
+
+| 属性名称 | 数据类型 | 属性说明 |
+| --- | --- | --- |
+| `name` | `String` | 物品名称，用于命令中的物品识别 |
+| `description` | `String` | 物品的详细描述 |
+| `weightInGrams` | `int` | 物品重量，以克为单位 |
+| `magicCookie` | `boolean` | 标识该物品是否为魔法饼干 |
+
+物品的各项属性在创建时确定，使用 `final` 关键字进行修饰，避免物品在游戏过程中被随意修改。
+
+**（2）房间物品的数据结构设计**
+
+原版 `Room` 类主要使用 `HashMap` 保存房间的出口信息。为了实现房间物品管理功能，在 `Room` 类中增加 `List<Item>` 类型的成员变量，并使用 `ArrayList` 进行初始化。
+
+选择 `ArrayList` 的原因如下。
+
+- 可以根据房间内物品数量动态扩充容量。
+- 允许存放多个同名物品。
+- 保留物品的添加顺序，便于物品的查找、展示及批量操作。
+- 便于后续实现物品在房间与玩家背包之间的转移。
+
+对于同名物品，游戏为每件物品分别创建独立的 `Item` 对象，在显示时进行分组统计。例如，讲堂中存放的三支粉笔分别对应三个物品对象，玩家可以单独拾取其中一支，也可以一次拾取多支。
+
+**（3）房间物品配置方案**
+
+根据校园中各个房间的实际用途，为不同房间配置相应的物品。
+
+| 房间 | 物品名称 | 物品描述 | 单件重量（g） | 数量 |
+| --- | --- | --- | ---: | ---: |
+| 学校正门 | map | 校园地图 | 20 | 1 |
+| 学校正门 | key | 黄铜钥匙 | 35 | 1 |
+| 学校正门 | umbrella | 雨伞 | 180 | 1 |
+| 讲堂 | book | 教材 | 650 | 1 |
+| 讲堂 | chalk | 粉笔 | 5 | 3 |
+| 讲堂 | microphone | 无线麦克风 | 160 | 1 |
+| 校园酒吧 | dice | 骰子 | 8 | 2 |
+| 校园酒吧 | bottle | 玻璃瓶 | 200 | 2 |
+| 计算机实验室 | report | 实验报告 | 80 | 1 |
+| 计算机实验室 | usb | U 盘 | 10 | 2 |
+| 计算机实验室 | keyboard | 键盘 | 720 | 1 |
+| 计算机管理办公室 | pen | 钢笔 | 10 | 3 |
+| 计算机管理办公室 | notebook | 笔记本 | 110 | 1 |
+| 计算机管理办公室 | folder | 文件夹 | 40 | 1 |
+| 随机房间 | cookie | 魔法饼干 | 50 | 1 |
+
+游戏共配置 15 种物品，合计 22 件。其中，魔法饼干在每次游戏初始化时随机放置，其余物品具有固定的初始位置。
+
+#### 3.3 功能实现
+
+**（1）创建 Item 类**
+
+新建 `Item.java` 文件，通过构造方法完成物品属性的初始化，并提供相应的访问方法。
+
+```java
+public final class Item {
+
+    static final String COOKIE_NAME = "cookie";
+
+    private static final int COOKIE_WEIGHT = 50;
+
+    private final String name;
+
+    private final String description;
+
+    private final int weightInGrams;
+
+    private final boolean magicCookie;
+
+    public Item(final String itemName, final String itemDescription,
+                final int grams) {
+        this(itemName, itemDescription, grams, false);
+    }
+
+    private Item(final String itemName, final String itemDescription,
+                 final int grams, final boolean isCookie) {
+        name = Objects.requireNonNull(itemName, "itemName").strip();
+        description = Objects.requireNonNull(
+                itemDescription, "itemDescription").strip();
+        if (name.isEmpty() || description.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "An item needs a name and a description.");
+        }
+        if (grams < 0) {
+            throw new IllegalArgumentException("Weight cannot be negative.");
+        }
+        weightInGrams = grams;
+        magicCookie = isCookie;
+    }
+
+    static Item createMagicCookie() {
+        return new Item(COOKIE_NAME,
+                "A magic cookie. Take it and eat it to carry more.",
+                COOKIE_WEIGHT, true);
+    }
+
+    boolean isMagicCookie() {
+        return magicCookie;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public int getWeightInGrams() {
+        return weightInGrams;
+    }
+}
+```
+
+在构造方法中，使用 `Objects.requireNonNull()` 检查传入的物品名称和描述是否为空引用，并通过 `strip()` 方法去除字符串首尾的空白字符。当物品名称或描述为空，或者物品重量为负数时，抛出相应异常。
+
+此外，提供静态方法 `createMagicCookie()` 创建魔法饼干，通过 `magicCookie` 属性区分普通物品与魔法饼干，为后续实现 `eat cookie` 命令提供判断依据。
+
+**（2）扩展 Room 类**
+
+在 `Room` 类中增加物品列表 `items` 以及房间场景描述 `scene`，并对构造方法进行修改。
+
+```java
+private final String description;
+private final String scene;
+private final Map<String, Room> exits;
+private final List<Item> items;
+
+public Room(final String roomDescription) {
+    this(roomDescription, "");
+}
+
+Room(final String roomDescription, final String detail) {
+    scene = detail;
+    this.description = roomDescription;
+    exits = new HashMap<>();
+    items = new ArrayList<>();
+}
+```
+
+保留原有的单参数构造方法，同时增加包含场景描述的构造方法，使原有的房间创建方式能够继续使用。
+
+在此基础上，增加物品添加、查询、移除及重量统计等方法。
+
+```java
+public void addItem(final Item item) {
+    items.add(Objects.requireNonNull(item, "item"));
+}
+
+public List<Item> getItems() {
+    return List.copyOf(items);
+}
+
+public long getTotalItemWeightInGrams() {
+    return items.stream().mapToLong(Item::getWeightInGrams).sum();
+}
+
+Item findItem(final String itemName) {
+    for (Item item : items) {
+        if (item.getName().equals(itemName)) {
+            return item;
+        }
+    }
+    return null;
+}
+
+boolean removeItem(final Item item) {
+    return items.remove(item);
+}
+```
+
+各个方法的具体作用如下。
+
+| 方法名称 | 方法说明 |
+| --- | --- |
+| `addItem()` | 向当前房间添加指定物品 |
+| `getItems()` | 获取当前房间中的物品列表副本 |
+| `getTotalItemWeightInGrams()` | 计算当前房间内所有物品的总重量 |
+| `findItem()` | 根据物品名称查找对应的物品 |
+| `removeItem()` | 从当前房间中移除指定物品 |
+
+其中，`getItems()` 方法使用 `List.copyOf()` 返回不可修改的列表副本，避免其他类直接修改房间内部的物品集合。计算物品总重量时使用 `long` 类型，防止多个物品的重量累加产生整数溢出。
+
+同时，修改原有的 `getLongDescription()` 方法，使其能够显示房间的场景描述。
+
+```java
+public String getLongDescription() {
+    return "You are " + description + ".\n" + getExitString()
+            + (scene.isEmpty() ? "" : "\n" + scene);
+}
+```
+
+**（3）初始化房间及物品**
+
+随着校园地图及物品数量的增加，将原有 `Game` 类中创建房间的相关逻辑提取至 `Campus` 类，统一完成房间创建、出口设置以及物品初始化。
+
+以学校正门、讲堂及校园酒吧的创建为例。
+
+```java
+outside = new Room("outside the main entrance of the university",
+        "Rain taps the gate. A bell rings in the theater to the east.");
+
+Room theater = new Room("in a lecture theater",
+        "A half-finished proof fills the blackboard.");
+
+Room pub = new Room("in the campus pub",
+        "A dart points to a brass locker. Try 'open locker'.");
+```
+
+在原有房间位置描述的基础上增加场景文字。例如，学校正门的场景描述提示玩家东侧存在讲堂，校园酒吧中的场景描述则引导玩家尝试打开储物柜。
+
+创建游戏中的主要物品，并将其添加至相应的房间。
+
+```java
+final Item map = new Item("map",
+        "Frayed at the folds. Pick it up and type 'map'.", 20);
+final Item key = new Item("key", "A brass key stamped 'Pub'.", 35);
+final Item book = new Item("book",
+        "Your student ID is scrawled inside the cover.", 650);
+final Item report = new Item("report",
+        "Your lab results, minus one approval stamp.", 80);
+final Item cookie = Item.createMagicCookie();
+
+Map<String, Item> stock = new HashMap<>(Map.of(
+        "campus_map", map, "brass_key", key,
+        "textbook", book, "lab_report", report,
+        "magic_cookie", cookie));
+
+outside.addItem(map);
+outside.addItem(key);
+theater.addItem(book);
+lab.addItem(report);
+
+CampusStock.populate(rooms, stock);
+items = Map.copyOf(stock);
+```
+
+对于后续增加的普通校园物品，使用 `CampusStock` 枚举统一管理其初始配置。部分枚举常量如下。
+
+```java
+UMBRELLA("outside", "umbrella",
+        "Rain beads on the red fabric.", 180, 1),
+CHALK("theater", "chalk", "White chalk for the board.", 5, 3),
+MIC("theater", "microphone", "A wireless microphone.", 160, 1),
+DICE("pub", "dice", "A six-sided die.", 8, 2),
+BOTTLE("pub", "bottle", "An empty glass bottle.", 200, 2),
+```
+
+每个枚举常量依次指定物品所在房间的标识、物品名称、物品描述、单件重量以及初始数量。通过 `populate()` 方法批量创建物品。
+
+```java
+static void populate(final Map<String, Room> rooms,
+                     final Map<String, Item> items) {
+    for (CampusStock stock : values()) {
+        for (int i = 1; i <= stock.count; i++) {
+            Item item = new Item(stock.name, stock.description,
+                    stock.weight);
+            items.put(stock.name + "_" + i, item);
+            rooms.get(stock.room).addItem(item);
+        }
+    }
+}
+```
+
+以粉笔为例，程序根据初始数量创建三个独立的 `Item` 对象，并分别赋予 `chalk_1`、`chalk_2` 和 `chalk_3` 三个唯一标识。玩家在游戏过程中仍然可以统一使用 `chalk` 作为物品名称进行操作，而数据库可以通过不同的标识准确记录每支粉笔的位置。
+
+**（4）实现物品信息的分组显示**
+
+当房间中存在多个相同的物品时，逐件输出会导致大量重复信息。因此，新建 `ItemList` 类，将物品信息的分组及输出逻辑提取至 `show()` 方法中。
+
+```java
+static void show(final Game game, final List<Item> items,
+                 final boolean detail) {
+    Map<List<Object>, List<Item>> groups = items.stream().collect(
+            Collectors.groupingBy(item -> List.of(item.getName(),
+                    item.getWeightInGrams(), item.getDescription()),
+                    LinkedHashMap::new, Collectors.toList()));
+
+    for (List<Item> group : groups.values()) {
+        Item item = group.get(0);
+        int count = group.size();
+        long weight = item.getWeightInGrams();
+        String amount = count == 1 ? " (" + weight + " g)"
+                : " x" + count + " (" + weight + " g each, "
+                + count * weight + " g total)";
+        String note = detail ? ": " + item.getDescription() : "";
+        game.printLine("- " + item.getName() + amount + note);
+    }
+}
+```
+
+该方法通过 `Collectors.groupingBy()` 对物品进行分组，将名称、重量及描述均相同的物品归为一组，并使用 `LinkedHashMap` 保留物品首次出现的顺序。
+
+例如，讲堂中的三支粉笔经过分组处理后，显示结果如下。
+
+```text
+- chalk x3 (5 g each, 15 g total): White chalk for the board.
+```
+
+参数 `detail` 用于控制是否显示物品的详细描述。`look` 命令需要显示物品描述，而后续的 `items` 命令主要用于查看物品数量及重量，两者可以复用该方法。
+
+**（5）创建 LookHandler 命令处理类**
+
+根据前文设计的命令模式，新建 `LookHandler` 类并实现 `CommandHandler` 接口。
+
+```java
+final class LookHandler implements CommandHandler {
+
+    LookHandler() {
+    }
+
+    @Override
+    public boolean execute(final Command command, final Game game) {
+        if (command.hasSecondWord()) {
+            game.printLine("Type 'look' without an argument.");
+            return false;
+        }
+
+        Room room = game.getCurrentRoom();
+        game.printLine(room.getLongDescription());
+        showItems(room, game);
+        return false;
+    }
+
+    static void showItems(final Room room, final Game game) {
+        List<Item> items = room.getItems();
+        if (items.isEmpty()) {
+            game.printLine("There are no items here.");
+            return;
+        }
+        game.printLine("Items:");
+        ItemList.show(game, items, true);
+    }
+}
+```
+
+当玩家输入 `look` 命令时，首先检查命令是否携带多余参数。参数正确时，通过 `game.getCurrentRoom()` 获取玩家当前所在的房间，调用 `getLongDescription()` 输出房间信息，再调用 `showItems()` 输出房间内的物品列表。
+
+将物品展示逻辑单独提取至 `showItems()` 方法，也方便后续实现自动查看房间物品的功能。
+
+最后，在 `CommandWords` 类的构造方法中注册 `look` 命令。
+
+```java
+register("look", new LookHandler());
+```
+
+**（6）扩展地图查看及储物柜功能**
+
+为了增加校园探索过程中的物品交互，为校园地图和黄铜钥匙赋予相应的实际用途，并增加 `map` 和 `open` 两个命令。
+
+- **校园地图**
+
+玩家在学校正门拾取地图后，可以通过 `map` 命令查看校园各房间之间的连接关系以及当前位置。
+
+在 `MapHandler` 类中实现地图查看功能。
+
+```java
+@Override
+public boolean execute(final Command command, final Game game) {
+    if (command.hasSecondWord()) {
+        game.printLine("Type 'map' without an argument.");
+    } else if (!game.getPlayer().getItems().contains(
+            game.getCampus().getItem("campus_map"))) {
+        game.printLine("Carry the map first. Try 'take map'.");
+    } else {
+        game.printLine("Campus map  (north is up)");
+        game.printLine("[pub]---[outside]---[theater]");
+        game.printLine("            |");
+        game.printLine("          [lab]---[office]--->[portal]");
+        game.printLine("The portal sends you to a random location.");
+        game.printLine("You are here: "
+                + game.getCampus().getRoomId(game.getCurrentRoom()));
+    }
+    return false;
+}
+```
+
+程序在显示地图前检查玩家背包中是否携带校园地图。当玩家移动或回退后，再次使用 `map` 命令时，程序会根据当前所在房间更新位置提示。
+
+- **储物柜及魔法饼干线索**
+
+在校园酒吧中设置一个储物柜，玩家需要携带学校正门处的黄铜钥匙，输入 `open locker` 命令将其打开。储物柜中存放着一个能够指示魔法饼干位置的指南针。
+
+在 `OpenHandler` 类中，通过以下方法获取魔法饼干的当前位置。
+
+```java
+private String locateCookie(final Campus campus, final Player player) {
+    Item cookie = campus.getItem("magic_cookie");
+    if (player.getItems().contains(cookie)) {
+        return "The cookie is in your backpack.";
+    }
+    for (String id : campus.getRoomIds()) {
+        Room room = campus.getRoom(id);
+        if (room.getItems().contains(cookie)) {
+            return "The cookie is " + room.getShortDescription() + ".";
+        }
+    }
+    return "The cookie has been eaten.";
+}
+```
+
+该方法首先检查魔法饼干是否位于玩家背包中，随后遍历校园中的各个房间，查找魔法饼干所在的位置。如果背包及所有房间中均不存在魔法饼干，则说明饼干已经被食用。
+
+通过这种方式，即使玩家将魔法饼干拾取后丢弃在其他房间，指南针仍然能够提供正确的位置线索。
+
+最后，在 `CommandWords` 类中注册新增命令。
+
+```java
+register("map", new MapHandler());
+register("open", new OpenHandler());
+```
+
+通过上述功能的实现，玩家可以利用 `look` 命令查看房间环境及物品信息，并根据物品描述获取校园探索的线索，为后续实现玩家背包管理及游戏任务功能奠定基础。
+
+### 4. 实现 `back` 命令以及高级 `back` 命令
+
+#### 4.1 需求分析
+
+根据 `README.md` 中的第二个和第三个功能扩充要求，在游戏中增加 `back` 命令，使玩家能够返回上一个房间，并进一步实现连续回退功能，允许玩家通过重复输入 `back` 命令逐层回退，直至返回游戏起点。
+
+具体功能需求如下。
+
+- 玩家每次成功移动时，记录移动前所在的房间。
+- 玩家输入 `back` 命令后，返回上一个房间，并显示该房间的相关信息。
+- 玩家可以连续使用 `back` 命令，按照与移动顺序相反的顺序逐个返回之前经过的房间。
+- 当玩家没有可供回退的移动记录时，系统给出相应提示。
+- 当玩家输入错误的移动方向或无效命令时，原有移动历史保持不变。
+- 回退操作仅改变玩家所在的位置，保留已经拾取的物品及其他游戏状态。
+
+#### 4.2 功能设计
+
+**（1）移动历史的数据结构设计**
+
+对于普通的 `back` 命令，可以通过增加一个 `Room` 类型的成员变量 `previousRoom`，保存玩家上一次所在的房间。当玩家移动时，将当前房间赋值给 `previousRoom`，即可实现返回上一房间的功能。
+
+但是，当玩家连续经过多个房间时，单个变量只能保存最后一次移动前的位置，无法满足高级 `back` 命令的连续回退需求。
+
+考虑到玩家回退时需要优先返回最近一次经过的房间，这一特点符合栈（Stack）后进先出（Last In First Out，LIFO）的原则，因此采用栈结构保存玩家的移动历史。
+
+在 `Player` 类中使用 `Deque<Room>` 接口声明移动历史，并使用 `ArrayDeque` 作为具体实现。
+
+```java
+private final Deque<Room> roomHistory = new ArrayDeque<>();
+```
+
+`ArrayDeque` 是 Java 集合框架中基于可变长度数组实现的双端队列，可以通过 `push()` 和 `pop()` 方法实现栈的基本操作。
+
+本功能主要使用以下方法。
+
+| 方法名称 | 方法说明 | 在游戏中的作用 |
+| --- | --- | --- |
+| `push()` | 将元素压入栈顶 | 保存玩家移动前所在的房间 |
+| `pop()` | 移除并返回栈顶元素 | 获取玩家需要返回的房间 |
+| `isEmpty()` | 判断栈是否为空 | 判断是否存在可供回退的记录 |
+| `clear()` | 清空栈中的所有元素 | 读档时清除当前移动历史 |
+| `addAll()` | 按顺序添加集合中的元素 | 恢复存档中的移动历史 |
+
+由于移动历史属于玩家自身的状态，将其封装在 `Player` 类中，与玩家当前位置、背包物品及负重上限等属性统一管理。
+
+**（2）移动及回退过程设计**
+
+以玩家从学校正门出发，向南进入计算机实验室，再向东进入计算机管理办公室为例，其移动及连续回退过程如下表所示。
+
+| 操作步骤 | 执行命令 | 当前房间 | 历史栈（栈顶至栈底） | 栈操作 |
+| :---: | --- | --- | --- | --- |
+| 1 | 游戏初始化 | outside | `[]` | 创建空栈 |
+| 2 | `go south` | lab | `[outside]` | outside 入栈 |
+| 3 | `go east` | office | `[lab, outside]` | lab 入栈 |
+| 4 | `back` | lab | `[outside]` | lab 出栈 |
+| 5 | `back` | outside | `[]` | outside 出栈 |
+| 6 | `back` | outside | `[]` | 栈为空，提示无法回退 |
+
+上述过程对应的栈结构变化如下。
+
+```text
+   初始状态       go south        go east          back            back
+
+                               ┌─────────┐
+                               │   lab   │ ← 栈顶
+               ┌─────────┐     ├─────────┤     ┌─────────┐
+               │ outside │     │ outside │     │ outside │
+  └─────────┘  └─────────┘     └─────────┘     └─────────┘    └─────────┘
+
+   outside         lab           office            lab          outside
+```
+
+需要注意的是，玩家可以通过正常移动再次经过游戏起点。因此，判断能否继续回退时，应以历史栈是否为空作为判断依据。
+
+#### 4.3 功能实现
+
+**（1）在 Player 类中增加移动历史记录**
+
+在 `Player` 类中增加相关成员变量，分别保存玩家当前位置及移动历史。
+
+```java
+private Room currentRoom;
+
+private final Deque<Room> roomHistory = new ArrayDeque<>();
+```
+
+其中，`currentRoom` 保存玩家当前所在的房间对象，`roomHistory` 按照后进先出的顺序保存玩家之前经过的房间对象。每个玩家对象均拥有独立的移动历史。
+
+**（2）修改玩家移动方法**
+
+在 `Player` 类的 `tryMove()` 方法中增加移动历史记录功能。
+
+```java
+public Room tryMove(final String direction) {
+    Room entrance = currentRoom.getExit(direction);
+    if (entrance == null) {
+        return null;
+    }
+
+    Room destination = entrance.enter();
+    roomHistory.push(currentRoom);
+    currentRoom = destination;
+    return currentRoom;
+}
+```
+
+该方法的执行过程如下。
+
+1. 通过 `currentRoom.getExit(direction)` 获取指定方向对应的出口。
+2. 如果该方向不存在出口，则返回 `null`，玩家当前位置及移动历史保持不变。
+3. 调用 `entrance.enter()` 方法获取玩家实际到达的房间。
+4. 调用 `roomHistory.push(currentRoom)`，将移动前所在的房间压入历史栈。
+5. 更新玩家当前位置，并返回移动后的房间对象。
+
+在确定玩家能够成功移动后再进行入栈操作，可以避免玩家因输入错误方向而产生无效的移动记录。
+
+此外，通过调用 `enter()` 方法获取实际目的地，也为后续随机传送房间功能的实现提供了支持。
+
+**（3）实现连续回退方法**
+
+在 `Player` 类中新增 `tryGoBack()` 方法，实现玩家位置的回退。
+
+```java
+public Room tryGoBack() {
+    if (roomHistory.isEmpty()) {
+        return null;
+    }
+    currentRoom = roomHistory.pop();
+    return currentRoom;
+}
+```
+
+首先通过 `isEmpty()` 方法判断历史栈是否为空。当栈为空时，返回 `null`。当栈中存在移动记录时，通过 `pop()` 方法取出栈顶的房间对象，并将其赋值给 `currentRoom`，完成本次回退操作。
+
+回退过程中直接修改玩家当前位置，可以避免再次调用普通移动方法而产生新的入栈记录。
+
+例如，玩家从学校正门移动至实验室后执行 `back`，如果回退时再次将实验室压入历史栈，下一次执行 `back` 时又会返回实验室，导致玩家在两个房间之间反复切换，无法实现连续回退。
+
+通过上述设计，每次成功执行 `back` 命令都会减少一条移动历史记录，从而同时满足普通回退及高级回退的功能需求。
+
+**（4）创建 BackHandler 命令处理类**
+
+新建 `BackHandler.java` 文件，实现 `CommandHandler` 接口，负责处理玩家输入的 `back` 命令。
+
+```java
+final class BackHandler implements CommandHandler {
+
+    BackHandler() {
+    }
+
+    @Override
+    public boolean execute(final Command command, final Game game) {
+        if (command.hasSecondWord()) {
+            game.printLine("Type 'back' without an argument.");
+            return false;
+        }
+
+        Room previousRoom = game.getPlayer().tryGoBack();
+        if (previousRoom == null) {
+            game.printLine("There is no previous room.");
+        } else {
+            game.showArrival(previousRoom);
+        }
+        return false;
+    }
+}
+```
+
+该方法首先判断玩家输入的命令是否携带多余参数。例如，当玩家输入 `back east` 时，程序给出正确的命令使用提示，并保留原有的移动历史。
+
+当命令格式正确时，通过 `game.getPlayer()` 获取当前玩家对象，并调用 `tryGoBack()` 方法完成回退操作。
+
+根据方法的返回结果进行相应处理。
+
+- 返回 `null` 时，说明玩家没有可用的移动记录，输出 `There is no previous room.`。
+- 返回有效的房间对象时，调用 `showArrival()` 方法显示回退后的房间信息。
+
+该命令处理器始终返回 `false`，表示本次命令执行结束后继续运行游戏。
+
+**（5）统一回退后的房间信息显示**
+
+为了使玩家通过正常移动、随机传送及回退等方式进入房间时具有一致的显示效果，在 `Game` 类中提供 `showArrival()` 方法。
+
+```java
+void showArrival(final Room room) {
+    printLine(room.getLongDescription());
+    if (settings.isAutoLookEnabled()) {
+        LookHandler.showItems(room, this);
+    }
+}
+```
+
+该方法首先输出当前房间的位置、出口及场景描述。当玩家开启自动查看物品功能时，进一步调用前文实现的 `LookHandler.showItems()` 方法，显示当前房间中的物品信息。
+
+**（6）注册 back 命令**
+
+在 `CommandWords` 类的构造方法中增加 `back` 命令与对应处理器的映射关系。
+
+```java
+register("back", new BackHandler());
+```
+
+完成注册后，玩家输入 `back` 命令时，程序即可通过统一命令注册表获取对应的 `BackHandler` 对象，执行回退操作。
+
+**（7）移动历史的保存与恢复**
+
+为保证玩家退出游戏并重新读取存档后仍然可以继续回退，在 `Player` 类中提供获取移动历史的方法。
+
+```java
+List<Room> getRoomHistory() {
+    return List.copyOf(roomHistory);
+}
+```
+
+创建游戏快照时，将历史栈中的房间对象转换为对应的房间标识，按照原有顺序保存。
+
+```java
+GameSnapshot snapshot = new GameSnapshot(player.getName(),
+        campus.getRoomId(player.getCurrentRoom()),
+        player.getMaxWeightInGrams(),
+        player.getRoomHistory().stream()
+                .map(campus::getRoomId).toList(),
+        player.getItems().stream().map(campus::getItemId).toList(),
+        contents, campus.isLockerOpen());
+```
+
+读取游戏存档时，根据房间标识重新获取当前校园中的房间对象。
+
+```java
+List<Room> history = roomHistory.stream().map(campus::getRoom).toList();
+```
+
+随后在 `Player` 类的 `restoreState()` 方法中清空原有移动历史，并按照存档中的顺序恢复历史栈。
+
+```java
+roomHistory.clear();
+roomHistory.addAll(route);
+```
+
+通过保留历史记录的排列顺序，玩家重新加载存档后仍然能够按照保存游戏前的移动路线进行连续回退。
+
+### 5. 增加具有传输功能的房间
+
+#### 5.1 需求分析
+
+根据 `README.md` 中的第四个功能扩充要求，在游戏中增加具有传输功能的房间，每当玩家进入该房间时，系统随机将玩家传送到另一个房间。
+
+结合现有的校园地图及玩家移动机制，将该功能细化为以下几点。
+
+- 在校园地图中增加一个具有随机传送功能的特殊房间。
+- 玩家可以通过原有的 `go` 命令进入传送房间，无需增加额外的传送命令。
+- 每次进入传送房间时，系统从预先设置的候选房间中随机选择一个目标房间。
+- 传送完成后，系统给出传送提示，并显示玩家实际到达的房间信息。
+- 随机传送过程中保留玩家的背包物品、负重上限及各个房间的物品状态。
+- 玩家完成传送后，可以使用 `back` 命令直接返回传送前所在的房间。
+- 保存并重新读取游戏进度时，保留传送后的实际位置及移动历史。
+
+#### 5.2 功能设计
+
+**（1）基于继承与多态的传送房间设计**
+
+传送房间与普通房间具有相同的位置描述、出口及物品管理等基本属性，两者的主要区别在于玩家进入房间时所执行的操作。
+
+考虑到传送房间属于一种特殊的房间，因此采用面向对象程序设计中的继承与多态机制，新建 `TeleportRoom` 类并继承原有的 `Room` 类。
+
+在 `Room` 类中增加 `enter()` 方法，用于获取玩家进入房间后实际到达的位置。普通房间直接返回自身，传送房间则通过重写该方法返回随机选择的目标房间。
+
+两个类的主要区别如下表所示。
+
+| 对比内容 | Room 类 | TeleportRoom 类 |
+| --- | --- | --- |
+| 房间类型 | 普通房间 | 特殊传送房间 |
+| 继承关系 | 父类 | 继承 Room 类 |
+| 进入房间时的行为 | 返回当前房间对象 | 随机返回一个目标房间对象 |
+| 是否需要候选房间列表 | 否 | 是 |
+| 是否使用随机数生成器 | 否 | 是 |
+| 玩家能否停留 | 可以 | 进入后立即传送 |
+
+采用这种设计后，玩家的移动逻辑可以统一调用 `enter()` 方法，由具体的房间对象决定玩家最终到达的位置。
+
+**（2）传送房间的位置及目标配置**
+
+在原有校园地图的基础上，将传送房间设置在计算机管理办公室的东侧。玩家从学校正门出发，依次执行 `go south`、`go east` 和 `go east` 即可触发随机传送。
+
+扩充后的校园地图结构如下。
+
+```text
+                     north
+                       ↑
+
+       pub ─────── outside ─────── theater
+                      │
+                      │
+                     lab ─────── office ──────→ portal
+```
+
+传送房间的候选目标配置如下。
+
+| 候选下标 | 房间标识 | 房间名称 | 理论传送概率 |
+| :---: | --- | --- | :---: |
+| 0 | outside | 学校正门 | 25% |
+| 1 | theater | 讲堂 | 25% |
+| 2 | pub | 校园酒吧 | 25% |
+| 3 | lab | 计算机实验室 | 25% |
+
+由于计算机管理办公室是传送房间的入口所在位置，因此将其排除在候选目标之外，避免玩家触发传送后仍然停留在原来的房间。
+
+同时，禁止将传送房间本身或其他传送房间作为候选目标，避免一次移动过程中出现连续传送的情况。
+
+#### 5.3 功能实现
+
+**（1）扩展 Room 类**
+
+在原有的 `Room` 类中增加 `enter()` 方法，用于表示玩家进入房间时执行的操作。
+
+```java
+public Room enter() {
+    return this;
+}
+```
+
+对于普通房间，玩家进入该房间后，实际到达的位置即为当前房间，因此直接使用 `this` 返回当前房间对象。
+
+同时，增加 `canLeadTo()` 方法，用于判断进入该房间后能否到达指定的目标房间。
+
+```java
+boolean canLeadTo(final Room destination) {
+    return this == destination;
+}
+```
+
+对于普通房间，只需要判断当前房间对象与目标房间对象是否相同即可。
+
+**（2）创建 TeleportRoom 类**
+
+新建 `TeleportRoom.java` 文件，继承 `Room` 类，并增加候选房间列表及随机数生成器两个成员变量。
+
+```java
+public final class TeleportRoom extends Room {
+
+    private final List<Room> destinations;
+
+    private final RandomGenerator random;
+
+    public TeleportRoom(final String roomDescription,
+                        final List<Room> candidates,
+                        final RandomGenerator generator) {
+        super(roomDescription);
+        random = Objects.requireNonNull(generator, "generator");
+        destinations = List.copyOf(new LinkedHashSet<>(candidates));
+        if (destinations.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "A teleport room needs at least one destination.");
+        }
+
+        // 禁止将传送房间设为目标，避免一次移动触发连续传送。
+        if (destinations.stream().anyMatch(TeleportRoom.class::isInstance)) {
+            throw new IllegalArgumentException(
+                    "A teleport room cannot be a destination.");
+        }
+    }
+
+    @Override
+    boolean canLeadTo(final Room destination) {
+        return destinations.contains(destination);
+    }
+
+    @Override
+    public Room enter() {
+        return destinations.get(random.nextInt(destinations.size()));
+    }
+}
+```
+
+该类中新增的成员变量及其作用如下。
+
+| 属性名称 | 数据类型 | 属性说明 |
+| --- | --- | --- |
+| `destinations` | `List<Room>` | 保存随机传送的候选目标房间 |
+| `random` | `RandomGenerator` | 生成随机数，用于选择目标房间 |
+
+在构造方法中，首先调用 `super(roomDescription)` 完成父类相关属性的初始化，随后对传入的候选房间列表及随机数生成器进行处理。
+
+```java
+random = Objects.requireNonNull(generator, "generator");
+destinations = List.copyOf(new LinkedHashSet<>(candidates));
+```
+
+其中，`LinkedHashSet` 用于去除候选列表中重复的房间对象，同时保留原有的排列顺序。
+
+例如，当候选列表中存在两个相同的实验室对象和一个讲堂对象时，直接按照列表下标进行随机选择，会导致实验室被选中的概率高于讲堂。通过去重操作，可以避免重复配置对随机传送概率产生影响。
+
+随后使用 `List.copyOf()` 创建不可修改的候选房间列表，防止外部修改原始列表而影响传送房间的正常运行。
+
+**（3）实现随机传送功能**
+
+在 `TeleportRoom` 类中重写父类的 `enter()` 方法。
+
+```java
+@Override
+public Room enter() {
+    return destinations.get(random.nextInt(destinations.size()));
+}
+```
+
+通过 `destinations.size()` 获取候选房间的数量，调用 `random.nextInt()` 生成对应范围内的随机整数，并将其作为下标从候选房间列表中取得目标房间对象。
+
+当前游戏中共有四个候选房间，因此随机数的取值范围为 0～3。
+
+例如，当生成的随机数为 1 时，程序取得候选列表中的 `theater` 对象，玩家将被传送至讲堂。
+
+由于候选列表中保存的是校园初始化时创建的房间对象，玩家通过传送再次进入某个房间时，仍然能够保留该房间原有的出口及物品状态。例如，玩家已经取走讲堂中的教材，再次被传送至讲堂时，教材不会重新生成。
+
+**（4）将传送房间添加至校园地图**
+
+在 `Campus` 类的构造方法中创建传送房间对象，并指定候选目标房间及随机数生成器。
+
+```java
+Room portal = new TeleportRoom("in a teleport room",
+        List.of(outside, theater, pub, lab), random);
+
+rooms = Map.of("outside", outside, "theater", theater,
+        "pub", pub, "lab", lab, "office", office, "portal", portal);
+```
+
+在原有的房间出口配置中增加计算机管理办公室通往传送房间的出口。
+
+```java
+outside.setExit("east", theater);
+outside.setExit("south", lab);
+outside.setExit("west", pub);
+
+theater.setExit("west", outside);
+
+pub.setExit("east", outside);
+
+lab.setExit("north", outside);
+lab.setExit("east", office);
+
+office.setExit("west", lab);
+office.setExit("east", portal);
+```
+
+其中，`portal` 使用父类 `Room` 类型进行声明，实际创建的是 `TeleportRoom` 对象。当程序通过该对象调用 `enter()` 方法时，将执行子类中重写的随机传送逻辑，体现了面向对象程序设计中的多态性。
+
+**（5）修改玩家移动及命令处理逻辑**
+
+在前文实现的 `Player` 类的 `tryMove()` 方法中，通过以下代码获取玩家实际到达的房间。
+
+```java
+Room destination = entrance.enter();
+roomHistory.push(currentRoom);
+currentRoom = destination;
+return currentRoom;
+```
+
+其中，`entrance` 表示当前移动方向所对应的出口房间，`destination` 表示玩家最终到达的房间。
+
+- 当玩家进入普通房间时，`entrance` 与 `destination` 指向同一个房间对象。
+- 当玩家进入传送房间时，`entrance` 指向传送房间，`destination` 指向随机选择的普通房间。
+
+根据上述特点，对 `GoHandler` 类中的移动处理逻辑进行修改。
+
+```java
+String direction = command.getSecondWord();
+Room entrance = game.getCurrentRoom().getExit(direction);
+Room destination = game.tryMove(direction);
+if (destination == null) {
+    game.printLine("There is no door!");
+} else {
+    // 比较出口与实际到达的房间，无需再次调用 enter 选择目标。
+    if (entrance != null && entrance != destination) {
+        game.printLine("Blue light floods the doorway. "
+                + "The floor drops away.");
+        game.printLine("You have been teleported!");
+    }
+    game.showArrival(destination);
+}
+```
+
+当出口房间与实际到达的房间不同时，程序判断本次移动触发了随机传送，并向玩家显示相应的传送提示。
+
+随后调用 `showArrival()` 方法，显示实际到达房间的位置、出口及场景信息。如果玩家开启了自动查看物品功能，还会显示目标房间中的物品列表。
+
+整个移动过程中只调用一次 `enter()` 方法，避免因重复生成随机数导致实际到达位置与显示结果不一致。
+
+**（6）随机传送与连续回退功能的协调**
+
+由于传送房间只作为玩家移动过程中的中转地点，玩家进入后会立即被传送至其他房间，因此在记录移动历史时，只需保存玩家进入传送房间前所在的位置。
+
+以玩家从学校正门出发，经过计算机实验室和计算机管理办公室，最终被随机传送至讲堂为例。
+
+| 操作步骤 | 执行命令 | 当前房间 | 历史栈（栈顶至栈底） |
+| :---: | --- | --- | --- |
+| 1 | 游戏初始化 | outside | `[]` |
+| 2 | `go south` | lab | `[outside]` |
+| 3 | `go east` | office | `[lab, outside]` |
+| 4 | `go east`（触发传送） | theater | `[office, lab, outside]` |
+| 5 | `back` | office | `[lab, outside]` |
+| 6 | `back` | lab | `[outside]` |
+| 7 | `back` | outside | `[]` |
+
+从上述过程可以看出，传送房间 `portal` 不会被压入历史栈。玩家被传送至讲堂后执行 `back` 命令，可以直接返回计算机管理办公室，避免回退至传送房间时再次触发随机传送。
+
+**（7）随机传送与游戏存档功能的协调**
+
+在游戏存档的恢复过程中，需要检查玩家当前位置及历史移动路线的有效性。由于随机传送允许玩家从计算机管理办公室直接到达其他普通房间，仅通过普通房间的出口关系进行判断，会导致部分合法的移动历史无法通过检查。
+
+因此，在 `Room` 类中增加 `canMoveTo()` 方法。
+
+```java
+boolean canMoveTo(final Room destination) {
+    for (Room exit : exits.values()) {
+        if (exit != null && exit.canLeadTo(destination)) {
+            return true;
+        }
+    }
+    return false;
+}
+```
+
+该方法遍历当前房间的所有出口，通过调用出口房间的 `canLeadTo()` 方法判断能否到达指定的目标房间。
+
+对于传送房间，在 `TeleportRoom` 类中重写该方法。
+
+```java
+@Override
+boolean canLeadTo(final Room destination) {
+    return destinations.contains(destination);
+}
+```
+
+只要目标房间位于传送房间的候选列表中，即可判定该移动路线有效。
+
+在 `GameSnapshot` 类中，通过 `validateRoute()` 方法对完整的移动历史进行检查。
+
+```java
+private void validateRoute(final Campus campus) {
+    Room destination = campus.getRoom(currentRoomId);
+    for (String id : roomHistory) {
+        Room origin = campus.getRoom(id);
+        if (!origin.canMoveTo(destination)) {
+            throw new IllegalArgumentException("Invalid movement history.");
+        }
+        destination = origin;
+    }
+    if (destination != campus.getStartingRoom()) {
+        throw new IllegalArgumentException("Invalid starting room.");
+    }
+}
+```
+
+例如，玩家从计算机管理办公室被传送至讲堂后进行存档。重新读取存档时，程序检查讲堂是否属于传送房间允许到达的目标范围，确认移动路线有效后，恢复玩家所在的讲堂及原有的移动历史。
+
+该过程中无需再次执行随机传送操作，从而保证玩家读档后的游戏位置与保存时保持一致。
+
+### 6. 新建独立的 `Player` 类表示玩家
+
+#### 6.1 需求分析
+
+根据 `README.md` 中的第五个功能扩充要求，在游戏中新建独立的 `Player` 类，用于保存玩家的基本信息及游戏过程中的状态，并实现以下功能。
+
+- 保存玩家姓名、当前所在的房间及移动历史。
+- 允许玩家携带任意数量的物品，但背包内所有物品的总重量不能超过玩家的负重上限。
+- 实现 `take` 命令，允许玩家拾取当前房间内的指定物品。当拾取后会超出负重上限时，给出相应提示。
+- 实现 `drop` 命令，允许玩家将背包中的指定物品或全部物品放入当前房间。
+- 实现 `items` 命令，分别显示当前房间和玩家背包中的物品清单及总重量。
+- 在校园中随机放置一块魔法饼干，玩家拾取后可以通过 `eat cookie` 命令食用，提高自身的负重上限。
+
+第三节中已经为讲堂配置了三支粉笔，为计算机实验室配置了两个 U 盘。考虑到逐件拾取和丢弃同名物品时需要重复输入命令，进一步为 `take` 和 `drop` 命令增加可选的数量参数，支持一次操作多件同名物品。
+
+#### 6.2 功能设计
+
+**（1）玩家类设计**
+
+原版游戏在 `Game` 类中使用 `currentRoom` 记录玩家当前所在的房间。增加背包功能后，玩家从讲堂带走教材，即使随后返回学校正门，教材仍应保留在背包中。此时，房间负责记录留在原地的物品，玩家负责记录随身携带的物品。
+
+因此，将 `currentRoom` 从 `Game` 类移至 `Player` 类，并将玩家姓名、移动历史、背包物品及负重上限封装在同一个玩家对象中。
+
+| 属性名称 | 数据类型 | 属性说明 |
+| --- | --- | --- |
+| `name` | `String` | 玩家姓名 |
+| `currentRoom` | `Room` | 玩家当前所在的房间 |
+| `roomHistory` | `Deque<Room>` | 按回退顺序保存玩家经过的房间 |
+| `inventory` | `List<Item>` | 按拾取顺序保存背包中的物品 |
+| `maxWeightInGrams` | `int` | 玩家当前的负重上限，单位为克 |
+
+玩家的移动及连续回退方法已在第四节中介绍，本节主要说明背包物品的管理及负重限制的实现。
+
+**（2）背包物品的存储及转移**
+
+使用 `ArrayList<Item>` 存储背包物品。该集合可以动态增加容量，并允许存放多个同名的物品对象。游戏对背包的限制体现在总重量上，不额外规定物品件数。
+
+拾取和丢弃物品时，程序在房间与背包之间转移原有的 `Item` 对象。以讲堂中的三支粉笔为例，假设玩家初始背包为空，且在操作过程中没有离开讲堂。
+
+| 执行命令 | 讲堂中的粉笔 | 背包中的粉笔 | 背包总重量 |
+| --- | :---: | :---: | ---: |
+| 初始状态 | 3 支 | 0 支 | 0 克 |
+| `take chalk 3` | 0 支 | 3 支 | 15 克 |
+| `drop chalk 2` | 2 支 | 1 支 | 5 克 |
+| `take chalk` | 1 支 | 2 支 | 10 克 |
+| `drop all` | 3 支 | 0 支 | 0 克 |
+
+当指定数量超过实际数量，或拾取整批物品后会超重时，房间和背包中的物品均保持原状。
+
+**（3）负重上限及魔法饼干设计**
+
+游戏中，玩家需要将教材和实验报告一起带到计算机管理办公室。教材重 650 克，实验报告重 80 克，两者合计 730 克，超过初始负重上限 30 克。
+
+为此，在设计魔法饼干时，将其重量设置为 50 克。玩家即使已经携带教材，只要背包中没有其他物品，剩余的负重额度就刚好能装下这块饼干。
+
+| 操作 | 背包中的物品 | 背包总重量 | 负重上限 |
+| --- | --- | ---: | ---: |
+| 拾取教材 | 教材 | 650 克 | 700 克 |
+| 拾取魔法饼干 | 教材、魔法饼干 | 700 克 | 700 克 |
+| 尝试拾取实验报告，提示超重 | 教材、魔法饼干 | 700 克 | 700 克 |
+| 食用魔法饼干 | 教材 | 650 克 | 1000 克 |
+| 再次拾取实验报告 | 教材、实验报告 | 730 克 | 1000 克 |
+
+食用魔法饼干后，背包中减少了 50 克的物品，同时负重上限增加了 300 克。此时玩家还能携带 350 克的物品，足以装下实验报告。
+
+#### 6.3 功能实现
+
+**（1）创建 Player 类并初始化玩家对象**
+
+在 `Player` 类中提供两个构造方法，分别用于按默认负重上限和指定负重上限创建玩家对象。
+
+```java
+public Player(final String playerName, final Room startingRoom) {
+    this(playerName, startingRoom, DEFAULT_MAX_WEIGHT);
+}
+
+public Player(final String playerName, final Room startingRoom,
+              final int limitInGrams) {
+    restoreState(playerName, startingRoom, limitInGrams,
+            List.of(), List.of());
+}
+```
+
+其中，`DEFAULT_MAX_WEIGHT` 的值为 700。两个构造方法最终都调用 `restoreState()` 方法完成初始化。创建新玩家时，传入的两个空列表分别表示玩家尚无移动历史，背包中也没有物品。
+
+在 `Game` 类的 `startSession()` 方法中，创建校园地图后，使用用户设置中的玩家姓名和校园起始房间创建玩家对象。
+
+```java
+Campus fresh = new Campus(generator);
+Player next = new Player(preferences.getPlayerName(),
+        fresh.getStartingRoom());
+```
+
+将创建的玩家对象赋给 `Game` 类的 `player` 属性后，原有的 `getCurrentRoom()` 方法改为直接获取该玩家所在的房间。
+
+```java
+Room getCurrentRoom() {
+    return player.getCurrentRoom();
+}
+```
+
+这样，移动、回退及读档时只需要更新玩家对象中的位置，`look` 和 `items` 等命令就能取得当前房间。
+
+**（2）获取背包物品及计算总重量**
+
+在 `Player` 类中提供以下方法，供命令处理类查询玩家的背包状态。
+
+```java
+public List<Item> getItems() {
+    return List.copyOf(inventory);
+}
+
+public int getMaxWeightInGrams() {
+    return maxWeightInGrams;
+}
+
+public int getCarriedWeightInGrams() {
+    int total = 0;
+    for (Item item : inventory) {
+        total += item.getWeightInGrams();
+    }
+    return total;
+}
+```
+
+`getItems()` 方法返回不可修改的列表副本，防止其他类直接向背包添加物品而绕过负重检查。
+
+`getCarriedWeightInGrams()` 方法遍历背包中的物品并累加重量。这样，在拾取、丢弃物品或食用魔法饼干后，下一次查询得到的总重量就会随背包内容一起变化，无需在多个方法中分别维护一个总重量变量。
+
+**（3）解析物品数量及选取同名物品**
+
+将原有的 `take <item>` 和 `drop <item>` 命令格式扩充为 `take <item> [count]` 和 `drop <item> [count]`。`Parser` 类读取第三个单词后，将其交给 `Command` 类处理。
+
+```java
+Command(final String firstWord, final String argument,
+        final String count) {
+    commandWord = firstWord;
+    secondWord = argument;
+    extraWords = count != null;
+    quantity = extraWords ? parseCount(count) : 1;
+}
+
+private static int parseCount(final String count) {
+    if (!count.matches("[1-9][0-9]*")) {
+        return 0;
+    }
+    try {
+        return Integer.parseInt(count);
+    } catch (NumberFormatException overflow) {
+        return 0;
+    }
+}
+```
+
+省略数量时，`quantity` 默认为 1。当数量为零、负数、带前导零的数字或超出 `int` 的取值范围时，程序将数量标记为 0，由相应的命令处理类提示正确用法。
+
+由于拾取和丢弃物品时都需要按名称查找指定数量的物品，因此在 `Player` 类中提取公共方法 `select()`。
+
+```java
+private List<Item> select(final List<Item> source, final String itemName,
+                          final int count) {
+    if (count <= 0 || count > source.size()) {
+        return List.of();
+    }
+    List<Item> batch = source.stream()
+            .filter(item -> item.getName().equals(itemName))
+            .limit(count).toList();
+    return batch.size() == count ? batch : List.of();
+}
+```
+
+该方法按照物品在原列表中的排列顺序筛选同名物品，并通过 `limit(count)` 限制选取的数量。只有找到的物品数量与指定数量相等时，才返回选中的物品列表。
+
+例如，玩家背包中只有两支粉笔时，输入 `drop chalk 3`，方法会返回空列表，两支粉笔仍然保留在背包中。
+
+**（4）实现 `take` 命令**
+
+在 `TakeHandler` 类中，确认玩家指定了物品名称后，检查数量参数并调用玩家对象的 `takeItems()` 方法。
+
+```java
+int count = command.getQuantity();
+if (count == 0) {
+    game.printLine("Type 'take <item> [count]'.");
+    return false;
+}
+
+Player player = game.getPlayer();
+String name = command.getSecondWord();
+Player.TakeResult result = player.takeItems(name, count);
+```
+
+`Player` 类中的拾取逻辑如下。
+
+```java
+TakeResult takeItems(final String itemName, final int count) {
+    List<Item> batch = select(currentRoom.getItems(), itemName, count);
+    if (batch.isEmpty()) {
+        return TakeResult.NOT_FOUND;
+    }
+    long total = batch.stream().mapToLong(Item::getWeightInGrams).sum();
+    if (total > maxWeightInGrams - getCarriedWeightInGrams()) {
+        return TakeResult.TOO_HEAVY;
+    }
+    batch.forEach(currentRoom::removeItem);
+    inventory.addAll(batch);
+    return TakeResult.TAKEN;
+}
+```
+
+程序先检查当前房间内是否有足够数量的指定物品，再使用 `long` 类型计算整批物品的总重量。只有两项检查均通过后，才将这些物品从房间移入背包。
+
+`TakeHandler` 根据 `takeItems()` 返回的枚举值给出相应提示。
+
+| 返回值 | 含义 |
+| --- | --- |
+| `TAKEN` | 拾取成功，显示物品名称，批量拾取时同时显示数量 |
+| `NOT_FOUND` | 房间内没有该物品或物品数量不足 |
+| `TOO_HEAVY` | 拾取后会超重，提示玩家当前的负重上限 |
+
+这里使用 `>` 判断是否超重，因此允许物品总重量刚好达到负重上限。
+
+例如，玩家携带一个 40 克的文件夹和一本 650 克的教材时，背包还可以装 10 克的物品。在讲堂输入 `take chalk 3`，三支粉笔共重 15 克，系统提示超重，三支粉笔全部留在讲堂。改为输入 `take chalk 2`，两支粉笔共重 10 克，拾取成功。
+
+**（5）实现 `drop` 及 `drop all` 命令**
+
+在 `Player` 类中分别提供 `dropItems()` 和 `dropAllItems()` 方法。
+
+```java
+boolean dropItems(final String itemName, final int count) {
+    List<Item> batch = select(inventory, itemName, count);
+    for (Item item : batch) {
+        inventory.remove(item);
+        currentRoom.addItem(item);
+    }
+    return !batch.isEmpty();
+}
+
+public int dropAllItems() {
+    int count = inventory.size();
+    for (Item item : inventory) {
+        currentRoom.addItem(item);
+    }
+    inventory.clear();
+    return count;
+}
+```
+
+`dropItems()` 复用前面的 `select()` 方法，从背包中选取指定数量的物品，再逐件移入玩家当前所在的房间。`dropAllItems()` 将所有随身物品放入当前房间后清空背包，并返回本次丢弃的物品数量。
+
+例如，玩家在讲堂拾取教材，返回学校正门后执行 `drop book`，教材就会留在学校正门。玩家回到讲堂后，使用 `look` 也不会再看到这本教材。
+
+由于 `all` 已经表示全部物品，`DropHandler` 还需要单独检查该参数后面是否存在多余内容。
+
+```java
+String name = command.getSecondWord();
+int count = command.getQuantity();
+if (count == 0 || ("all".equals(name) && command.hasExtraWords())) {
+    game.printLine("Type 'drop <item> [count]' or 'drop all'.");
+    return false;
+}
+```
+
+当玩家误输入 `drop all 2` 时，程序会在调用 `dropAllItems()` 之前返回，避免意外清空背包。
+
+**（6）实现 `items` 命令**
+
+新建 `ItemsHandler` 类，在 `execute()` 方法中分别获取当前房间和玩家对象，依次输出两份物品清单。
+
+```java
+@Override
+public boolean execute(final Command command, final Game game) {
+    if (command.hasSecondWord()) {
+        game.printLine("Type 'items' without an argument.");
+        return false;
+    }
+
+    Room room = game.getCurrentRoom();
+    Player player = game.getPlayer();
+
+    game.printLine("Room items:");
+    printItems(game, room.getItems(), "There are no items here.");
+    game.printLine("Room total: " + room.getTotalItemWeightInGrams()
+            + " g");
+
+    game.printLine("Backpack items:");
+    printItems(game, player.getItems(), "Your backpack is empty.");
+    game.printLine("Backpack total: " + player.getCarriedWeightInGrams()
+            + " g (limit: " + player.getMaxWeightInGrams() + " g)");
+    return false;
+}
+```
+
+其中，`printItems()` 方法复用第三节中的 `ItemList.show()` 方法，将显示物品详细描述的参数设置为 `false`。玩家可以通过 `look` 阅读物品描述，通过 `items` 对照房间和背包中的物品数量及重量。
+
+以上述拾取两支粉笔后的情况为例，本次游戏的魔法饼干位于其他房间，在讲堂中输入 `items`，输出结果如下。
+
+```text
+Room items:
+- chalk (5 g)
+- microphone (160 g)
+Room total: 165 g
+Backpack items:
+- folder (40 g)
+- book (650 g)
+- chalk x2 (5 g each, 10 g total)
+Backpack total: 700 g (limit: 700 g)
+```
+
+三支粉笔中，一支留在讲堂，两支放入背包。背包总重量刚好达到 700 克，与前面的计算结果一致。
+
+**（7）随机放置魔法饼干并实现 `eat cookie` 命令**
+
+在 `Campus` 类中，使用第三节介绍的 `Item.createMagicCookie()` 方法创建魔法饼干，并在初始化校园地图时随机选择一个房间放置该物品。
+
+```java
+List<Room> candidates = List.of(theater, pub, lab, office);
+Room cookieRoom = candidates.get(random.nextInt(candidates.size()));
+cookieRoom.addItem(cookie);
+```
+
+魔法饼干可能出现在讲堂、校园酒吧、计算机实验室或计算机管理办公室。随机选择仅在初始化校园地图时执行，玩家重复进入同一个房间不会生成新的饼干。
+
+玩家输入 `eat cookie` 后，`EatHandler` 检查命令参数，并调用 `Player` 类中的 `eatCookie()` 方法。
+
+```java
+public EatResult eatCookie() {
+    Iterator<Item> iterator = inventory.iterator();
+    while (iterator.hasNext()) {
+        if (iterator.next().isMagicCookie()) {
+            if (maxWeightInGrams > Integer.MAX_VALUE - COOKIE_BONUS) {
+                return EatResult.LIMIT_REACHED;
+            }
+            iterator.remove();
+            maxWeightInGrams += COOKIE_BONUS;
+            return EatResult.EATEN;
+        }
+    }
+    return EatResult.NOT_CARRIED;
+}
+```
+
+程序使用迭代器遍历背包，通过 `isMagicCookie()` 判断物品是否为魔法饼干。即使背包中有一件名为 `cookie` 的普通物品，程序也会跳过它，继续查找真正的魔法饼干。
+
+找到魔法饼干后，程序先检查增加负重上限是否会导致整数溢出，再调用 `iterator.remove()` 移除饼干，将负重上限增加 `COOKIE_BONUS` 所规定的 300 克。如果玩家尚未拾取饼干，或已经将其食用，再次执行该命令时会返回 `NOT_CARRIED`，负重上限保持不变。
+
+**（8）注册物品管理命令**
+
+在 `CommandWords` 类的构造方法中，将新增的四个命令及其处理类注册到命令表中。
+
+```java
+register("take", new TakeHandler());
+register("drop", new DropHandler());
+register("items", new ItemsHandler());
+register("eat", new EatHandler());
+```
+
+其中，`drop all` 和 `drop chalk 2` 都交给 `DropHandler` 处理，`eat cookie` 则由 `EatHandler` 处理。各命令处理类负责参数检查和结果提示，物品转移及负重判断统一由 `Player` 类完成。
+
+### 7. 实现游戏胜利条件
+
+#### 7.1 需求分析
+
+原版 World of Zuul 允许玩家在各个房间之间自由移动，但没有明确的任务目标。玩家即使探索完所有房间，也只能通过 `quit` 命令主动退出游戏。
+
+结合校园场景及前面实现的物品管理功能，为游戏设计一项提交实验报告的任务。玩家需要找到讲堂中的教材和计算机实验室中的实验报告，将两件物品一起带到计算机管理办公室，并输入 `submit` 命令完成任务。
+
+具体功能需求如下。
+
+- 游戏启动时向玩家说明任务目标，玩家也可以通过 `help` 命令再次查看。
+- 玩家必须在计算机管理办公室提交任务，且提交时背包中必须同时存放指定的教材和实验报告。
+- 玩家集齐物品或进入办公室后仍可继续探索，只有主动输入 `submit` 命令才进行胜利判定。
+- 提交失败时，系统说明提交地点错误或缺少的任务物品，保留当前游戏进度，允许玩家再次提交。
+- 提交成功时，显示胜利信息并结束游戏。
+
+#### 7.2 功能设计
+
+**（1）任务流程设计**
+
+以学校正门为起点，向东进入讲堂可以找到教材，向南进入计算机实验室可以找到实验报告。提交任务的地点设在计算机实验室东侧的管理办公室。
+
+两件任务物品共重 730 克，超过玩家初始的 700 克负重上限。因此，玩家还需要在校园中寻找魔法饼干。玩家既可以逐个房间搜索，也可以利用黄铜钥匙打开校园酒吧中的储物柜，根据指南针提供的线索找到饼干。
+
+游戏允许玩家自行安排探索顺序。例如，玩家可以先找到并食用魔法饼干，再收集教材和实验报告，也可以先取走教材，利用剩余的 50 克负重额度携带饼干。
+
+由于第六节中的背包管理功能已经限制了玩家能够携带的物品总重量，胜利判定时只需检查提交地点及随身物品，无需额外记录玩家是否吃过饼干，也无需限制两件物品的拾取顺序。
+
+**（2）胜利条件判定结果设计**
+
+如果仅使用一个 `boolean` 类型的返回值表示提交是否成功，玩家提交失败后，命令处理类还需重新检查当前位置和背包内容，才能给出具体的失败原因。
+
+因此，新建 `WinCondition` 类，并在该类中定义枚举类型 `Result`，将胜利条件的检查结果划分为以下五种情况。
+
+| 玩家所在位置 | 携带教材 | 携带实验报告 | 判定结果 | 处理方式 |
+| --- | :---: | :---: | --- | --- |
+| 办公室以外的房间 | 任意 | 任意 | `WRONG_ROOM` | 提示正确的提交地点 |
+| 办公室 | 否 | 否 | `MISSING_BOTH` | 提示缺少教材和实验报告 |
+| 办公室 | 否 | 是 | `MISSING_BOOK` | 提示缺少教材 |
+| 办公室 | 是 | 否 | `MISSING_REPORT` | 提示缺少实验报告 |
+| 办公室 | 是 | 是 | `READY` | 显示胜利信息，结束游戏 |
+
+判定时优先检查玩家所在的位置。例如，玩家在讲堂中输入 `submit`，系统会先提示前往计算机管理办公室。到达办公室后再次提交，系统再根据背包中的物品给出相应提示。
+
+#### 7.3 功能实现
+
+**（1）增加游戏任务提示**
+
+在 `Game` 类中新增 `showGoal()` 方法，统一输出任务物品、提交地点及获胜方式。
+
+```java
+void showGoal() {
+    printLine("Bring the book and report to the computing admin office.");
+    printLine("With both in your backpack, type 'submit' to win.");
+}
+```
+
+在游戏启动时，`printWelcome()` 方法调用 `showGoal()` 显示任务目标。当玩家输入 `help` 命令时，`HelpHandler` 再次调用该方法，并补充办公室所在的方向以及查找物品、使用储物柜和食用魔法饼干的方法。
+
+**（2）创建 WinCondition 类**
+
+在 `WinCondition` 类中定义枚举类型 `Result`，表示前面设计的五种判定结果。
+
+```java
+enum Result {
+    WRONG_ROOM,
+    MISSING_BOTH,
+    MISSING_BOOK,
+    MISSING_REPORT,
+    READY
+}
+```
+
+通过三个成员变量分别保存本局游戏中的计算机管理办公室、教材和实验报告对象。
+
+```java
+private final Room office;
+private final Item book;
+private final Item report;
+
+WinCondition(final Room destination, final Item textbook,
+             final Item labReport) {
+    office = Objects.requireNonNull(destination, "destination");
+    book = Objects.requireNonNull(textbook, "textbook");
+    report = Objects.requireNonNull(labReport, "labReport");
+    if (book == report) {
+        throw new IllegalArgumentException(
+                "The book and report must be different items.");
+    }
+}
+```
+
+构造方法通过 `Objects.requireNonNull()` 检查传入的房间及物品对象，并判断教材和实验报告是否指向同一个对象，保证任务需要两件不同的物品。
+
+在 `Campus` 类中完成房间和物品的初始化后，使用已经创建的对象设置本局游戏的胜利条件。
+
+```java
+winCondition = new WinCondition(office, book, report);
+```
+
+这样，讲堂中最初放置的教材、玩家拾取后存入背包的教材以及胜利条件中指定的教材，均为同一个 `Item` 对象。
+
+**（3）实现胜利条件检查方法**
+
+在 `WinCondition` 类中新增 `check()` 方法，根据玩家当前所在的房间及背包中的物品判断能否完成任务。
+
+```java
+Result check(final Player player) {
+    if (player.getCurrentRoom() != office) {
+        return Result.WRONG_ROOM;
+    }
+
+    boolean hasBook = false;
+    boolean hasReport = false;
+    for (Item item : player.getItems()) {
+        if (item == book) {
+            hasBook = true;
+        } else if (item == report) {
+            hasReport = true;
+        }
+    }
+
+    if (!hasBook && !hasReport) {
+        return Result.MISSING_BOTH;
+    }
+    if (!hasBook) {
+        return Result.MISSING_BOOK;
+    }
+    if (!hasReport) {
+        return Result.MISSING_REPORT;
+    }
+    return Result.READY;
+}
+```
+
+该方法首先判断玩家当前所在的房间是否为本局游戏指定的办公室。若位置正确，则遍历玩家背包，使用 `hasBook` 和 `hasReport` 分别记录是否找到两件任务物品。
+
+其中，`item == book` 和 `item == report` 比较的是对象引用。第三节中已经说明，游戏允许多件物品具有相同的名称。因此，即使存在另一件名称同样为 `book` 的普通物品，也不能用来代替任务指定的教材。
+
+每次调用 `check()` 方法时，两个局部变量都会重新初始化。玩家曾经拾取教材，随后又将其丢弃，即使教材就放在办公室内，提交时仍会得到 `MISSING_BOOK` 的判定结果。重新拾取后即可再次提交。
+
+**（4）实现 `submit` 命令**
+
+在 `Game` 类中提供 `checkWinCondition()` 方法，获取当前校园对应的胜利条件，并传入当前玩家对象。
+
+```java
+WinCondition.Result checkWinCondition() {
+    return campus.getWinCondition().check(getPlayer());
+}
+```
+
+新建 `SubmitHandler` 类，实现 `CommandHandler` 接口，并在 `CommandWords` 类的构造方法中注册该命令。
+
+```java
+register("submit", new SubmitHandler());
+```
+
+在 `SubmitHandler` 类的 `execute()` 方法中检查命令参数，并根据胜利条件的判定结果显示相应信息。
+
+```java
+@Override
+public boolean execute(final Command command, final Game game) {
+    if (command.hasSecondWord()) {
+        game.printLine("Type 'submit' without an argument.");
+        return false;
+    }
+
+    WinCondition.Result result = game.checkWinCondition();
+    switch (result) {
+        case WRONG_ROOM:
+            game.printLine("You can only submit in the "
+                    + "computing admin office.");
+            break;
+        case MISSING_BOTH:
+            game.printLine("You need both the book and the report "
+                    + "in your backpack.");
+            break;
+        case MISSING_BOOK:
+            game.printLine("You still need the book.");
+            break;
+        case MISSING_REPORT:
+            game.printLine("You still need the report.");
+            break;
+        case READY:
+            game.printLine("The clerk stamps your report "
+                    + "just as the bell rings.");
+            game.printLine("You submit the book and the report. You win!");
+            return true;
+        default:
+            throw new IllegalStateException(
+                    "Unexpected submission result: " + result);
+    }
+    return false;
+}
+```
+
+`submit` 命令无需指定物品名称。当玩家输入 `submit book` 时，程序提示正确用法并返回 `false`，玩家可以重新输入命令。
+
+当判定结果为 `READY` 时，`execute()` 方法输出胜利信息并返回 `true`。该返回值由 `Game` 类的 `processCommand()` 方法传递给游戏主循环中的 `finished` 变量，使循环结束。其他四种判定结果均返回 `false`，游戏继续运行。
+
+以玩家已经携带教材和实验报告进入办公室为例，先将实验报告放在地上尝试提交，再重新拾取并提交，运行结果如下。
+
+```text
+> drop report
+You drop the report.
+> submit
+You still need the report.
+> take report
+You take the report.
+> submit
+The clerk stamps your report just as the bell rings.
+You submit the book and the report. You win!
+```
+
+两次提交时玩家都在办公室内。第一次提交时，实验报告属于房间物品。重新拾取后，实验报告回到背包中，第二次提交成功。
+
+**（5）读档后的胜利判定及通关处理**
+
+胜利条件通过对象引用识别房间和物品，而玩家重新启动游戏后，程序会创建新的校园地图及物品对象。因此，读档时需要根据存档中的标识找到本局游戏对应的对象。
+
+在 `GameSnapshot` 类的 `restore()` 方法中，通过以下代码恢复房间及物品的引用。
+
+```java
+Room location = campus.getRoom(currentRoomId);
+List<Room> history = roomHistory.stream().map(campus::getRoom).toList();
+List<Item> carried = inventory.stream().map(campus::getItem).toList();
+```
+
+例如，玩家携带教材和实验报告在计算机实验室存档，重新启动游戏并读档后，程序根据物品标识从当前 `Campus` 对象中取得教材和实验报告。此时背包中的两件物品仍能通过 `WinCondition` 类的引用检查，玩家向东进入办公室后即可提交任务。
+
+此外，玩家主动输入 `quit` 时，`QuitHandler` 会尝试自动保存当前进度。玩家成功提交任务时，`SubmitHandler` 显示胜利信息后直接结束游戏，保留上一次自动存档。下次启动游戏时，仍可通过 `continue` 命令恢复该存档。
+
+### 8. 增加数据库功能，保存游戏状态和用户设置
+
+#### 8.1 需求分析
+
+假设玩家已经打开了校园酒吧中的储物柜，找到了魔法饼干，并将教材放入背包。如果游戏进度只保存在内存中，退出程序后，玩家下次启动游戏时就需要重新完成上述操作。
+
+根据 `README.md` 中的第八个功能扩充要求，为游戏增加数据库功能，保存游戏状态和用户设置。结合单人游戏的实际使用场景，将需求细化为以下几点。
+
+- 实现 `save` 和 `load` 命令，支持默认存档及自定义名称的存档，允许玩家保存多个阶段的游戏进度。
+- 保存玩家姓名、当前位置、移动历史、背包物品、负重上限、各房间的物品分布及储物柜的开锁状态。
+- 实现 `name`、`autolook` 和 `settings` 命令，支持修改玩家姓名、设置是否自动查看房间物品及查询当前设置。
+- 实现本地账号的注册、登录及退出，使不同玩家能够在同一台计算机上独立保存游戏进度和用户设置。
+- 实现 `saves` 和 `continue` 命令，支持查看存档列表及继续上一次自动保存的游戏。
+- 同名存档覆盖失败时保留原有存档，读档失败时保留当前游戏进度。
+
+#### 8.2 功能设计
+
+**（1）游戏存档与用户设置的划分**
+
+例如，玩家使用姓名 Lin 保存了一局游戏，随后将新游戏的默认姓名修改为 Bo，并开启自动查看物品功能。此时读取之前的存档，应当恢复存档中的玩家姓名 Lin，同时保留后来设置的默认姓名 Bo 和自动查看物品的开关状态。
+
+因此，根据数据的作用范围，将需要保存的信息划分为以下三类。
+
+| 数据类别 | 保存内容 | 作用范围 |
+| --- | --- | --- |
+| 游戏存档 | 玩家状态、移动历史、物品分布及储物柜状态 | 某一份游戏进度 |
+| 用户设置 | 新游戏的默认姓名、自动查看物品的开关状态 | 当前游客或本地账号下的各局游戏 |
+| 本地账号 | 账号名、个人数据库标识及口令验证信息 | 用于登录及确定玩家使用的数据库 |
+
+游戏默认以游客身份启动，游客的游戏存档、用户设置及本地账号索引保存在 `data/zuul.db` 中。每个注册账号使用独立的 `profile-<UUID>.db` 文件保存自己的游戏进度和设置。
+
+例如，游客和两个不同的本地账号均可使用 `save day` 保存游戏。由于三者使用的数据库文件不同，读取 `day` 时只能取得当前身份下的存档。
+
+**（2）数据库表结构设计**
+
+考虑到本游戏主要在本地计算机上运行，采用 SQLite 数据库存储游戏数据，通过 JDBC 完成数据库的连接及读写操作。当前数据库共设计六张数据表。
+
+| 数据表 | 主要字段 | 作用 |
+| --- | --- | --- |
+| `game_save` | `slot`、`player_name`、`current_room_id`、`max_weight`、`world_version`、`locker_open`、`saved_at` | 保存存档名称、玩家基本状态、游戏内容版本、储物柜状态及保存时间 |
+| `saved_room` | `slot`、`room_id` | 记录该存档包含的全部房间，包括没有物品的房间 |
+| `room_history` | `slot`、`position`、`room_id` | 按回退顺序保存玩家的移动历史 |
+| `item_location` | `slot`、`item_id`、`room_id`、`position` | 记录每件物品的位置及排列顺序 |
+| `user_setting` | `setting_key`、`setting_value` | 保存用户设置项及其对应的值 |
+| `local_account` | `username`、`profile_id`、`salt`、`verifier` | 保存账号名、个人数据库标识、随机盐及口令验证值 |
+
+其中，`game_save` 表以存档名称 `slot` 为主键，`saved_room`、`room_history` 和 `item_location` 表通过 `slot` 区分不同存档中的数据。
+
+`room_history` 表使用 `(slot, position)` 作为联合主键。由于玩家在探索过程中可能多次经过同一个房间，使用位置序号可以保留重复经过的房间及其先后顺序。
+
+**（3）同名物品的保存方式**
+
+第三节中为讲堂内的三支粉笔分别分配了 `chalk_1`、`chalk_2` 和 `chalk_3` 三个标识。虽然玩家操作时统一使用名称 `chalk`，保存游戏时仍需要区分每一支粉笔所在的位置。
+
+以玩家从学校正门出发，依次执行以下命令为例。
+
+```text
+name Lin
+go east
+take chalk 3
+drop chalk 2
+save trip
+```
+
+本次游戏中，魔法饼干位于其他房间。保存后，`item_location` 表中与三支粉笔对应的记录如下。
+
+| slot | item_id | room_id | position |
+| --- | --- | --- | ---: |
+| trip | chalk_1 | theater | 2 |
+| trip | chalk_2 | theater | 3 |
+| trip | chalk_3 | `NULL` | 0 |
+
+其中，`room_id` 为 `NULL` 表示物品位于玩家背包中。`position` 从 0 开始，分别记录物品在所属房间或背包中的排列顺序。
+
+由于讲堂中还留有教材和麦克风，重新放回的两支粉笔排在它们后面，位置序号分别为 2 和 3。第三支粉笔是背包中的第一件物品，其位置序号为 0。
+
+#### 8.3 功能实现
+
+**（1）引入 SQLite JDBC 驱动并初始化数据库**
+
+在 `pom.xml` 文件中增加 SQLite JDBC 驱动的运行时依赖。
+
+```xml
+<dependency>
+    <groupId>org.xerial</groupId>
+    <artifactId>sqlite-jdbc</artifactId>
+    <version>3.55.0.0</version>
+    <scope>runtime</scope>
+</dependency>
+```
+
+新建 `GameDatabase` 类，在 `openConnection()` 方法中创建数据库文件所在的目录，并通过以下代码建立数据库连接。
+
+```java
+String url = "jdbc:sqlite:" + file.toUri().toASCIIString();
+Connection connection = DriverManager.getConnection(url);
+```
+
+建立连接后，程序执行 `PRAGMA foreign_keys = ON` 启用外键检查，并读取 `application_id` 和 `user_version`，分别用于识别本游戏的数据库及判断当前表结构版本。
+
+首次连接空数据库时，调用 `prepareSchema()` 方法创建数据表及索引。以物品位置表为例，其建表语句及背包物品顺序索引如下。
+
+```java
+private static final String CREATE_ITEM = String.join(" ",
+        "CREATE TABLE item_location (",
+        "slot TEXT NOT NULL REFERENCES game_save(slot) ON DELETE CASCADE,",
+        "item_id TEXT NOT NULL CHECK (length(trim(item_id)) > 0),",
+        "room_id TEXT,",
+        "position INTEGER NOT NULL CHECK (position >= 0),",
+        "PRIMARY KEY (slot, item_id),",
+        "UNIQUE (slot, room_id, position),",
+        "FOREIGN KEY (slot, room_id)",
+        "REFERENCES saved_room(slot, room_id) ON DELETE CASCADE",
+        ") STRICT");
+
+private static final String CREATE_INVENTORY_INDEX = String.join(" ",
+        "CREATE UNIQUE INDEX inventory_order",
+        "ON item_location(slot, position) WHERE room_id IS NULL");
+```
+
+联合主键 `(slot, item_id)` 限制同一份存档中的每件物品只能出现一次，避免一支粉笔同时出现在房间和背包中。
+
+对于房间中的物品，通过 `UNIQUE (slot, room_id, position)` 约束同一房间中的物品位置。由于背包物品的 `room_id` 为 `NULL`，另外建立 `inventory_order` 唯一索引，避免同一份存档中的两件背包物品占用相同的序号。
+
+**（2）创建游戏状态快照**
+
+游戏运行时，玩家所在的位置由 `Room` 对象表示，背包中保存的是 `Item` 对象。为了在重新启动游戏后找到相应的房间和物品，保存前需要将这些对象转换为第三节中建立的固定标识。
+
+新建 `GameSnapshot` 类，通过 `capture()` 方法获取当前游戏状态。
+
+```java
+static GameSnapshot capture(final Campus campus, final Player player) {
+    Map<String, List<String>> contents = new HashMap<>();
+    for (String id : campus.getRoomIds()) {
+        contents.put(id, campus.getRoom(id).getItems().stream()
+                .map(campus::getItemId).toList());
+    }
+    GameSnapshot snapshot = new GameSnapshot(player.getName(),
+            campus.getRoomId(player.getCurrentRoom()),
+            player.getMaxWeightInGrams(),
+            player.getRoomHistory().stream()
+                    .map(campus::getRoomId).toList(),
+            player.getItems().stream().map(campus::getItemId).toList(),
+            contents, campus.isLockerOpen());
+    snapshot.validate(campus);
+    return snapshot;
+}
+```
+
+该方法首先遍历校园中的所有房间，记录每个房间内的物品标识。随后获取玩家姓名、当前房间标识、负重上限、移动历史、背包物品及储物柜状态，构造一份完整的游戏快照。
+
+例如，玩家在酒吧打开储物柜后将钥匙放在地上，此时钥匙的位置记录在房间物品列表中，储物柜是否已经打开则由 `lockerOpen` 单独记录。读档后即使玩家没有携带钥匙，也能再次查看已经打开的储物柜。
+
+**（3）实现 `save` 命令及同名存档覆盖**
+
+`save` 和 `load` 命令均允许省略存档名称，因此提取两者的公共参数处理逻辑，创建抽象类 `SlotHandler`，由 `SaveHandler` 和 `LoadHandler` 继承该类。
+
+```java
+@Override
+public final boolean execute(final Command command, final Game game) {
+    if (!command.hasSecondWord() && !command.hasExtraWords()) {
+        handleSlot(Game.DEFAULT_SLOT, game);
+    } else if (command.hasValidNameArgument()) {
+        handleSlot(command.getSecondWord(), game);
+    } else {
+        String word = command.getCommandWord();
+        game.printLine("Type '" + word + "' or '" + word + " <name>'. "
+                + "Use one word without hidden spaces.");
+    }
+    return false;
+}
+```
+
+当玩家未指定存档名称时，使用 `Game.DEFAULT_SLOT` 对应的默认名称 `default`。指定名称时，通过 `hasValidNameArgument()` 检查参数，避免使用多个单词或包含不可见空格的存档名称。
+
+执行 `save trip` 时，`SaveHandler` 调用 `Game` 类的 `saveGame()` 方法创建快照，再交给 `SnapshotStore` 类完成写入。
+
+```java
+void save(final GameSnapshot snapshot) throws SQLException {
+    Objects.requireNonNull(snapshot, "snapshot");
+    inTransaction(connection -> {
+        replaceSave(connection, snapshot);
+        writeRooms(connection, snapshot);
+        writeHistory(connection, snapshot.getRoomHistory());
+        return null;
+    });
+}
+```
+
+上述三个写入方法分别完成以下操作。
+
+| 方法名称 | 具体操作 |
+| --- | --- |
+| `replaceSave()` | 删除原有的同名存档记录，写入新的玩家状态、游戏内容版本、储物柜状态及保存时间 |
+| `writeRooms()` | 写入房间清单、各房间中的物品及玩家背包中的物品 |
+| `writeHistory()` | 按回退顺序写入移动历史 |
+
+覆盖同名存档时，如果删除旧记录后立即提交，随后写入物品或移动历史时发生异常，就可能导致原有存档丢失。因此，将上述操作放在同一个数据库事务中执行。
+
+```java
+private <T> T inTransaction(final Operation<T> operation)
+        throws SQLException {
+    try (Connection connection = database.openConnection()) {
+        connection.setAutoCommit(false);
+        try {
+            T result = operation.run(connection);
+            connection.commit();
+            return result;
+        } catch (SQLException | RuntimeException error) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackError) {
+                error.addSuppressed(rollbackError);
+            }
+            throw error;
+        }
+    }
+}
+```
+
+通过 `setAutoCommit(false)` 关闭自动提交，全部操作成功后调用 `commit()` 提交事务。若写入过程中出现异常，则调用 `rollback()` 回滚事务，撤销本次删除及写入操作。
+
+**（4）实现 `load` 命令及游戏状态恢复**
+
+在 `Game` 类中新增 `loadGame()` 方法，根据指定的存档名称读取游戏快照。
+
+```java
+boolean loadGame(final String slot) throws SQLException {
+    SnapshotStore store = new SnapshotStore(database, slot);
+    Optional<GameSnapshot> snapshot = store.load();
+    if (snapshot.isPresent()) {
+        restoreSnapshot(snapshot.get());
+        checkpoint = AUTO_SLOT.equals(slot) ? snapshot.get() : null;
+    }
+    return snapshot.isPresent();
+}
+```
+
+`SnapshotStore` 使用 JDBC 预编译语句查询对应的存档记录。如果该存档不存在，则返回 `Optional.empty()`。找到存档后，继续读取房间清单、移动历史及物品位置，并根据 `position` 恢复原有顺序。
+
+在恢复快照之前，程序需要检查移动路线、物品归属及负重状态是否正确。以物品归属检查为例，首先将校园中所有物品的标识放入 `remaining` 集合，再依次检查背包及各房间中的物品。
+
+```java
+private static void checkItems(final List<String> ids,
+                               final Set<String> remaining) {
+    for (String id : ids) {
+        if (!remaining.remove(id)) {
+            throw new IllegalArgumentException(
+                    "Unknown or duplicate item: " + id);
+        }
+    }
+}
+```
+
+每检查到一件物品，就从集合中移除其标识。如果移除失败，说明该物品标识不存在，或已在其他位置出现过。
+
+检查结束后，正常情况下只有已被食用的魔法饼干可以不出现在任何位置。程序据此核对玩家的负重上限。
+
+```java
+int limit = Player.DEFAULT_MAX_WEIGHT;
+for (String id : remaining) {
+    if (!campus.getItem(id).isMagicCookie()) {
+        throw new IllegalArgumentException("Missing item: " + id);
+    }
+    limit += Player.COOKIE_BONUS;
+}
+if (maxWeightInGrams != limit) {
+    throw new IllegalArgumentException("Inconsistent weight limit.");
+}
+```
+
+例如，存档中仍能找到魔法饼干，但玩家的负重上限已经达到 1000 克，说明两项数据相互矛盾，程序将拒绝恢复该存档。
+
+检查通过后，按照第七节介绍的方法取得当前校园中的房间及物品对象，恢复玩家状态、房间物品分布和储物柜状态。最后调用 `showArrival()` 显示玩家读档后所在的房间。
+
+**（5）实现用户设置的保存与读取**
+
+新建 `UserSettings` 类，保存新游戏的默认玩家姓名和自动查看房间物品的开关状态。初始姓名为 `Player`，自动查看功能默认关闭。
+
+在 `SettingsStore` 类中，将两项设置分别以 `player_name` 和 `auto_look` 为键写入 `user_setting` 表。
+
+```java
+private void writeSetting(final String key, final String value)
+        throws SQLException {
+    String sql = "INSERT INTO user_setting (setting_key, setting_value) "
+            + "VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET "
+            + "setting_value = excluded.setting_value";
+    try (Connection connection = database.openConnection();
+         PreparedStatement update = connection.prepareStatement(sql)) {
+        update.setString(1, key);
+        update.setString(2, value);
+        if (update.executeUpdate() != 1) {
+            throw new SQLException("Expected to save one setting.");
+        }
+    }
+}
+```
+
+当设置项不存在时，执行插入操作。当相同的 `setting_key` 已经存在时，更新该项的值。因此，玩家修改姓名时不会影响自动查看物品的设置。
+
+玩家输入 `autolook on` 后，移动、回退或读档成功时，`Game.showArrival()` 会调用第三节中的 `LookHandler.showItems()` 方法，自动列出当前房间内的物品。输入 `autolook off` 后，仍可通过 `look` 主动查看物品。
+
+在 `Game` 类中，修改玩家姓名的方法如下。
+
+```java
+void changePlayerName(final String name) throws SQLException {
+    UserSettings updated = new UserSettings(
+            name, settings.isAutoLookEnabled());
+    settingsStore.savePlayerName(updated.getPlayerName());
+    player.rename(updated.getPlayerName());
+    settings = updated;
+}
+```
+
+程序先保存新的默认姓名，写入成功后再更新当前玩家姓名及内存中的用户设置。若数据库写入失败，当前姓名仍保持原值。
+
+在前面的例子中，玩家以 Lin 的姓名保存了 `trip`。随后执行 `name Bo` 和 `autolook on`，退出并重新启动游戏。此时执行 `load trip`，再输入 `settings`，输出结果如下。
+
+```text
+Current player: Lin
+Name for new games: Bo
+Auto-look: on
+```
+
+其中，当前姓名 Lin 来自 `trip` 存档，默认姓名 Bo 和自动查看物品的开关状态来自 `user_setting` 表。这样，读取较早的游戏进度时仍能保留玩家最近修改的设置。
+
+**（6）实现本地账号管理及存档隔离**
+
+在原有游客模式的基础上，增加 `register`、`login` 和 `logout` 三个命令，统一由 `AccountHandler` 类处理。
+
+玩家输入 `register 小林` 后，程序另起一行提示输入口令。注册时，`AccountStore` 为账号生成唯一的 `profile_id` 和独立的随机盐，使用 `PBKDF2WithHmacSHA256` 计算口令验证值，将账号信息写入 `local_account` 表。注册完成后，玩家仍处于游客模式，需要通过 `login` 命令登录。
+
+玩家输入 `login 小林` 并提供口令后，程序根据账号名读取对应记录，使用其中的随机盐重新计算口令验证值。
+
+```java
+byte[] actual = derive(secret, row.getBytes("salt"));
+boolean valid = MessageDigest.isEqual(actual,
+        row.getBytes("verifier"));
+Arrays.fill(actual, (byte) 0);
+if (!valid) {
+    return Optional.empty();
+}
+UUID id = UUID.fromString(row.getString("profile_id"));
+return Optional.of(registry.profile(id));
+```
+
+验证通过后，根据该账号的 `profile_id` 获取对应的个人数据库。
+
+```java
+GameDatabase profile(final UUID id) {
+    Objects.requireNonNull(id, "id");
+    return new GameDatabase(file.resolveSibling("profile-" + id + ".db"));
+}
+```
+
+在 `Game` 类中，登录和退出账号共用 `switchProfile()` 方法完成身份切换。
+
+```java
+private void switchProfile(final String user, final GameDatabase target)
+        throws SQLException {
+    UserSettings preferences = new SettingsStore(target).load();
+    if (!autoSave()) {
+        throw new SQLException("Could not save progress before switch.");
+    }
+    startSession(user, target, preferences);
+}
+```
+
+程序先读取目标身份的用户设置，再尝试自动保存当前身份的游戏进度。两项操作均成功后，调用 `startSession()` 创建新的校园及玩家对象。如果保存失败，则保留原来的身份和游戏进度。
+
+登录后，玩家可以通过 `load` 读取该账号的手动存档，或使用 `continue` 恢复该账号上一次自动保存的进度。
+
+**（7）实现自动存档、存档查询及继续游戏**
+
+为避免玩家忘记手动存档，在主动退出游戏、输入流结束及切换身份时尝试自动保存游戏进度。
+
+如果玩家只是启动游戏查看帮助信息，随后便退出，此时直接保存初始状态会覆盖上一次的游戏进度。因此，在 `Game` 类中使用 `checkpoint` 保存用于比较的游戏快照。
+
+```java
+boolean autoSave() {
+    try {
+        GameSnapshot current = createSnapshot();
+        if (!current.hasSameProgress(checkpoint)) {
+            new SnapshotStore(database, AUTO_SLOT).save(current);
+            checkpoint = current;
+            printLine("Progress auto-saved. Type 'continue' next time.");
+        }
+        return true;
+    } catch (SQLException | IllegalArgumentException error) {
+        printLine("Auto-save failed. Progress was not written.");
+        return false;
+    }
+}
+```
+
+`hasSameProgress()` 方法比较玩家姓名、位置、负重上限、移动历史、背包物品、房间物品分布及储物柜状态。游戏进度发生变化时，程序写入自动存档，并更新 `checkpoint`。
+
+前面的 `loadGame()` 方法对两种读档方式分别进行处理。使用 `continue` 恢复自动存档时，将该快照作为新的比较依据。使用 `load` 读取手动存档时，将 `checkpoint` 置空。即使读档后立即输入 `quit`，也会将刚读取的进度写入自动存档。
+
+三种存档的使用方式如下。
+
+| 存档类型 | 保存方式 | 数据库中的 `slot` | 读取方式 |
+| --- | --- | --- | --- |
+| 默认存档 | `save` | `default` | `load` |
+| 自定义名称存档 | `save trip` | `trip` | `load trip` |
+| 自动存档 | 由游戏自动保存 | `auto save` | `continue` |
+
+自动存档的内部名称包含空格，而手动存档名只允许使用一个单词。因此，即使玩家输入 `save auto`，也不会覆盖自动存档。
+
+玩家输入 `saves` 时，`SnapshotStore` 使用以下 SQL 语句按保存时间从新到旧查询存档。
+
+```java
+String sql = "SELECT slot, COALESCE(saved_at, 'unknown') AS stamp "
+        + "FROM game_save ORDER BY saved_at DESC, slot";
+```
+
+`Game` 类将自动存档显示为 `[continue]`，其余存档直接显示对应的读档命令。保存时间统一使用 UTC，未记录保存时间的旧存档显示为 `unknown`。
+
+**（8）兼容旧版本游戏存档**
+
+随着校园物品、储物柜、本地账号及自动存档等功能的加入，数据库表结构及每局游戏包含的物品都发生了变化。为保留旧版本的游戏进度，程序分别记录数据库表结构版本和存档中的游戏内容版本。
+
+| 版本标识 | 当前值 | 作用 |
+| --- | :---: | --- |
+| `PRAGMA user_version` | 4 | 判断数据库是否需要增加字段、数据表等 |
+| `game_save.world_version` | 2 | 判断该份存档是否需要补充后来增加的校园物品 |
+
+例如，1.0.0 版本的存档中没有粉笔、雨伞等后来增加的物品。若直接按照当前校园的物品清单进行检查，这些物品会被判定为缺失。
+
+因此，在 `SnapshotStore` 类的 `readSnapshot()` 方法中，读取旧版游戏数据后，先对房间物品进行补充。
+
+```java
+List<String> history = readHistory(connection, rooms.keySet());
+List<String> inventory = readItems(connection, rooms);
+if (legacy) {
+    CampusStock.upgrade(rooms);
+}
+return Optional.of(new GameSnapshot(name, location, (int) limit,
+        history, inventory, rooms, unlocked));
+```
+
+当 `world_version` 为 1 时，`legacy` 为 `true`，程序调用 `CampusStock.upgrade()`，按照新增物品的初始位置和数量，将相应的物品标识补充至房间列表中，保留原有的玩家位置、背包内容及负重上限。
+
+例如，玩家在旧版本中食用魔法饼干，携带钥匙进入讲堂并保存游戏。使用新版本读档后，玩家仍在讲堂，背包中保留钥匙，负重上限为 1000 克，讲堂中增加三支粉笔。此时拾取一支粉笔并重新存档，新的存档会记录当前游戏内容版本。再次读取时，讲堂中剩余两支粉笔，背包中保留一支，不会重复添加。
